@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:salhly/core/utils/assets_manager.dart';
+import 'package:salhly/core/widgets/expandable_order_card.dart';
+import 'package:salhly/core/widgets/order_card_parts.dart';
 import 'package:salhly/features/home/view/about_contact_view.dart';
 import 'package:salhly/features/home/widgets/animated_logo.dart';
 import 'package:salhly/features/requests/controller/requests_controller.dart';
@@ -10,7 +12,8 @@ import 'package:salhly/features/requests/model/request_model.dart';
 import 'package:salhly/features/requests/view/request_detail_view_new.dart';
 
 class RequestsView extends StatefulWidget {
-  const RequestsView({super.key});
+  final bool isFromNav;
+  const RequestsView({super.key, this.isFromNav = false});
 
   @override
   State<RequestsView> createState() => _RequestsViewState();
@@ -18,86 +21,144 @@ class RequestsView extends StatefulWidget {
 
 class _RequestsViewState extends State<RequestsView> {
   final controller = Get.put(RequestsController());
+  final Set<int> _expandedIds = {};
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
+
+  void _toggleExpand(int id) {
+    setState(() {
+      if (_expandedIds.contains(id)) {
+        _expandedIds.remove(id);
+      } else {
+        _expandedIds.add(id);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final canPop = Navigator.of(context).canPop();
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
-      appBar: AppBar(
-        centerTitle: true,
-        elevation: 4,
-        shadowColor: Colors.blue.withOpacity(0.25),
-        backgroundColor: Colors.blue,
-        surfaceTintColor: Colors.transparent,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(
-            bottom: Radius.circular(24),
+    return PopScope(
+      canPop: !widget.isFromNav,
+      child: Scaffold(
+        backgroundColor: const Color(0xFFF8FAFC),
+        appBar: AppBar(
+          centerTitle: true,
+          elevation: 0,
+          shadowColor: Colors.transparent,
+          backgroundColor: Colors.blue,
+          surfaceTintColor: Colors.transparent,
+          automaticallyImplyLeading: false,
+          title: Text(
+            'طلبات الصيانة',
+            style: GoogleFonts.cairo(
+              color: Colors.white,
+              fontWeight: FontWeight.w800,
+              fontSize: 17,
+            ),
           ),
-        ),
-        title: Text(
-          'طلبات الصيانة',
-          style: GoogleFonts.cairo(
-            color: Colors.white,
-            fontWeight: FontWeight.w800,
-            fontSize: 17,
-          ),
-        ),
-        leadingWidth: 70,
-        leading: canPop
-            ? Padding(
-                padding: const EdgeInsets.all(8.0),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: BackdropFilter(
-                    filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.18),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: Colors.white.withOpacity(0.3),
-                        ),
-                      ),
-                      child: IconButton(
-                        icon: const Icon(
-                          Icons.arrow_back_ios_new_rounded,
-                          color: Colors.white,
-                          size: 18,
-                        ),
-                        onPressed: () => Navigator.of(context).pop(),
-                      ),
-                    ),
+          leading: (!widget.isFromNav && canPop)
+              ? IconButton(
+                  icon: const Icon(
+                    Icons.arrow_back_ios_new_rounded,
+                    color: Colors.white,
+                    size: 20,
                   ),
-                ),
-              )
-            : Padding(
-                padding: const EdgeInsets.only(right: 12.0),
-                child: GestureDetector(
-                  onTap: () => Get.to(() => const AboutContactView()),
-                  child: Center(
-                    child: SizedBox(
-                      height: 38,
-                      width: 38,
-                      child: AnimatedLogo(assetPath: ImgAsset.whiteLogo),
-                    ),
-                  ),
-                ),
-              ),
-        actions: const [],
-      ),
+                  onPressed: () => Navigator.of(context).pop(),
+                )
+              : null,
+          actions: const [],
+        ),
       body: GetBuilder<RequestsController>(
         builder: (reqCtrl) {
-          final items = reqCtrl.filteredRequests;
+          final items = reqCtrl.filteredRequests.where((r) {
+            if (_searchQuery.isEmpty) return true;
+            final query = _searchQuery.toLowerCase();
+            final title = (r.service?.name ?? '').toLowerCase();
+            final sub = (r.subService?.name ?? '').toLowerCase();
+            final id = r.id.toString();
+            return title.contains(query) ||
+                sub.contains(query) ||
+                id.contains(query);
+          }).toList();
 
           return Column(
             children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                child: TextField(
+                  controller: _searchController,
+                  textDirection: TextDirection.rtl,
+                  style: GoogleFonts.cairo(
+                    fontSize: 13,
+                    color: const Color(0xFF0F172A),
+                  ),
+                  decoration: InputDecoration(
+                    hintText: 'بحث برقم الطلب أو اسم الخدمة...',
+                    hintStyle: GoogleFonts.cairo(
+                      fontSize: 12,
+                      color: const Color(0xFF94A3B8),
+                    ),
+                    prefixIcon: const Icon(
+                      Icons.search_rounded,
+                      color: Color(0xFF0284C7),
+                      size: 20,
+                    ),
+                    suffixIcon: _searchQuery.isNotEmpty
+                        ? IconButton(
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() => _searchQuery = '');
+                            },
+                            icon: const Icon(
+                              Icons.clear_rounded,
+                              size: 18,
+                              color: Color(0xFF64748B),
+                            ),
+                          )
+                        : null,
+                    filled: true,
+                    fillColor: Colors.white,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 0),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide(
+                        color: const Color(0xFF0284C7).withValues(alpha: 0.25),
+                      ),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide(
+                        color: const Color(0xFF0284C7).withValues(alpha: 0.25),
+                      ),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(
+                        color: Color(0xFF0284C7),
+                        width: 1.5,
+                      ),
+                    ),
+                  ),
+                  onChanged: (value) => setState(() => _searchQuery = value.trim()),
+                ),
+              ),
+
               // Filter Chips Row
               Container(
                 width: double.infinity,
-                color: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                color: Colors.transparent,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 4,
+                ),
                 child: SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   physics: const BouncingScrollPhysics(),
@@ -115,7 +176,7 @@ class _RequestsViewState extends State<RequestsView> {
                         label: 'قيد الانتظار',
                         count: reqCtrl.pendingCount,
                         isSelected: reqCtrl.selectedFilter == 'pending',
-                        color: const Color(0xFFD97706),
+                        color: const Color(0xFF4B6CF7),
                         onTap: () => reqCtrl.setFilter('pending'),
                       ),
                       const SizedBox(width: 8),
@@ -128,19 +189,11 @@ class _RequestsViewState extends State<RequestsView> {
                       ),
                       const SizedBox(width: 8),
                       _buildFilterChip(
-                        label: 'مكتملة (مدفوعة)',
-                        count: reqCtrl.completedPaidCount,
-                        isSelected: reqCtrl.selectedFilter == 'completed_paid',
+                        label: 'مكتملة',
+                        count: reqCtrl.completedCount,
+                        isSelected: reqCtrl.selectedFilter == 'completed',
                         color: const Color(0xFF16A34A),
-                        onTap: () => reqCtrl.setFilter('completed_paid'),
-                      ),
-                      const SizedBox(width: 8),
-                      _buildFilterChip(
-                        label: 'مكتملة (غير مدفوعة)',
-                        count: reqCtrl.completedUnpaidCount,
-                        isSelected: reqCtrl.selectedFilter == 'completed_unpaid',
-                        color: const Color(0xFFEA580C),
-                        onTap: () => reqCtrl.setFilter('completed_unpaid'),
+                        onTap: () => reqCtrl.setFilter('completed'),
                       ),
                       const SizedBox(width: 8),
                       _buildFilterChip(
@@ -173,84 +226,88 @@ class _RequestsViewState extends State<RequestsView> {
                           itemBuilder: (context, index) => _buildSkeletonCard(),
                         )
                       : items.isEmpty
-                          ? ListView(
-                              physics: const AlwaysScrollableScrollPhysics(),
-                              children: [
-                                SizedBox(
-                                  height: MediaQuery.of(context).size.height * 0.5,
-                                  child: Center(
-                                    child: Column(
-                                      mainAxisAlignment: MainAxisAlignment.center,
-                                      children: [
-                                        Container(
-                                          width: 80,
-                                          height: 80,
-                                          decoration: BoxDecoration(
-                                            color: Colors.blue.withValues(alpha: 0.08),
-                                            shape: BoxShape.circle,
-                                          ),
-                                          child: const Icon(
-                                            Icons.assignment_outlined,
-                                            size: 40,
-                                            color: Colors.blue,
-                                          ),
+                      ? ListView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          children: [
+                            SizedBox(
+                              height: MediaQuery.of(context).size.height * 0.5,
+                              child: Center(
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Container(
+                                      width: 80,
+                                      height: 80,
+                                      decoration: BoxDecoration(
+                                        color: Colors.blue.withValues(
+                                          alpha: 0.08,
                                         ),
-                                        const SizedBox(height: 16),
-                                        Text(
-                                          reqCtrl.selectedFilter == 'all'
-                                              ? 'لا توجد أي طلبات حالياً'
-                                              : 'لا توجد طلبات في هذا القسم',
-                                          style: GoogleFonts.cairo(
-                                            fontSize: 16,
-                                            fontWeight: FontWeight.bold,
-                                            color: const Color(0xFF1E293B),
-                                          ),
-                                        ),
-                                        const SizedBox(height: 6),
-                                        Text(
-                                          'يمكنك تقديم طلب صيانة جديد من الصفحة الرئيسية',
-                                          style: GoogleFonts.cairo(
-                                            fontSize: 12.5,
-                                            color: Colors.grey.shade600,
-                                          ),
-                                        ),
-                                      ],
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: const Icon(
+                                        Icons.assignment_outlined,
+                                        size: 40,
+                                        color: Colors.blue,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 16),
+                                    Text(
+                                      reqCtrl.selectedFilter == 'all'
+                                          ? 'لا توجد أي طلبات حالياً'
+                                          : 'لا توجد طلبات في هذا القسم',
+                                      style: GoogleFonts.cairo(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.bold,
+                                        color: const Color(0xFF1E293B),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      'يمكنك تقديم طلب صيانة جديد من الصفحة الرئيسية',
+                                      style: GoogleFonts.cairo(
+                                        fontSize: 12.5,
+                                        color: Colors.grey.shade600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        )
+                      : ListView.builder(
+                          controller: reqCtrl.scrollController,
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: const EdgeInsets.fromLTRB(16, 14, 16, 85),
+                          itemCount:
+                              items.length + (reqCtrl.isLoadingMore ? 1 : 0),
+                          itemBuilder: (context, index) {
+                            if (index == items.length) {
+                              return const Padding(
+                                padding: EdgeInsets.symmetric(vertical: 16),
+                                child: Center(
+                                  child: SizedBox(
+                                    width: 24,
+                                    height: 24,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2.5,
+                                      color: Colors.blue,
                                     ),
                                   ),
                                 ),
-                              ],
-                            )
-                          : ListView.builder(
-                              controller: reqCtrl.scrollController,
-                              physics: const AlwaysScrollableScrollPhysics(),
-                              padding: const EdgeInsets.fromLTRB(16, 14, 16, 85),
-                              itemCount: items.length + (reqCtrl.isLoadingMore ? 1 : 0),
-                              itemBuilder: (context, index) {
-                                if (index == items.length) {
-                                  return const Padding(
-                                    padding: EdgeInsets.symmetric(vertical: 16),
-                                    child: Center(
-                                      child: SizedBox(
-                                        width: 24,
-                                        height: 24,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2.5,
-                                          color: Colors.blue,
-                                        ),
-                                      ),
-                                    ),
-                                  );
-                                }
-                                return _buildOrderCard(items[index]);
-                              },
-                            ),
+                              );
+                            }
+                            return _buildOrderCard(items[index]);
+                          },
+                        ),
                 ),
               ),
             ],
           );
         },
       ),
-    );
+    ),
+  );
   }
 
   Widget _buildFilterChip({
@@ -309,290 +366,69 @@ class _RequestsViewState extends State<RequestsView> {
   }
 
   Widget _buildOrderCard(RequestModel r) {
-    final statusColor = _getStatusColor(r.status, isPaymentProcessed: r.isPaymentProcessed);
-    final statusText = _getStatusText(r.status, isPaymentProcessed: r.isPaymentProcessed);
+    final isExpanded = _expandedIds.contains(r.id);
+    final statusColor = _getStatusColor(
+      r.status,
+      isPaymentProcessed: r.isPaymentProcessed,
+    );
+    final statusText = _getStatusText(
+      r.status,
+      isPaymentProcessed: r.isPaymentProcessed,
+    );
     final statusDate = r.currentStatusDate;
     final workerName = r.displayWorkerName;
+    final hasCoupon = r.hasCoupon;
+    final couponTag = r.couponDiscountDisplay != null
+        ? 'خصم ${r.couponDiscountDisplay}'
+        : (r.couponCode != null ? 'كوبون ${r.couponCode}' : null);
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
+    return ExpandableOrderCard(
+      id: r.id,
+      typeLabel: 'صيانة',
+      title: r.service?.name ?? 'طلب صيانة',
+      subtitle: r.subService?.name,
+      priceTag: hasCoupon ? couponTag : null,
+      priceTagColor: const Color(0xFF059669),
+      dateText: statusDate != null ? _formatShortDate(statusDate) : null,
+      statusText: statusText,
+      statusColor: statusColor,
+      leadingIcon: _getStatusIcon(
+        r.status,
+        isPaymentProcessed: r.isPaymentProcessed,
       ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          onTap: () => Get.to(() => RequestDetailView(request: r)),
-          borderRadius: BorderRadius.circular(16),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Top Header Row: Service Name & Request ID + Status Badge
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Text(
-                                '#${r.id}',
-                                style: GoogleFonts.cairo(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  color: Colors.blue,
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  r.service?.name ?? 'طلب صيانة',
-                                  style: GoogleFonts.cairo(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.bold,
-                                    color: const Color(0xFF0F172A),
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ],
-                          ),
-                          if (r.subService?.name != null &&
-                              r.subService!.name.isNotEmpty) ...[
-                            const SizedBox(height: 2),
-                            Text(
-                              r.subService!.name,
-                              style: GoogleFonts.cairo(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w600,
-                                color: const Color(0xFF64748B),
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    // Status Badge Pill
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: statusColor.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: statusColor.withValues(alpha: 0.25),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 6,
-                            height: 6,
-                            decoration: BoxDecoration(
-                              color: statusColor,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(width: 5),
-                          Text(
-                            statusText,
-                            style: GoogleFonts.cairo(
-                              color: statusColor,
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-
-                // Description
-                if (r.description.isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF8FAFC),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: const Color(0xFFF1F5F9)),
-                    ),
-                    child: Text(
-                      r.description,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.cairo(
-                        fontSize: 12,
-                        color: const Color(0xFF475569),
-                        height: 1.4,
-                      ),
-                    ),
-                  ),
-                ],
-
-                // Worker Name Row (if assigned)
-                if (workerName != null) ...[
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.engineering_outlined,
-                        size: 16,
-                        color: Colors.blue,
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        'الفني المختص: ',
-                        style: GoogleFonts.cairo(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.grey.shade600,
-                        ),
-                      ),
-                      Expanded(
-                        child: Text(
-                          workerName,
-                          style: GoogleFonts.cairo(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.bold,
-                            color: const Color(0xFF0F172A),
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-
-                // Payment Status Row (if completed)
-                if (r.status.toLowerCase().contains('completed') || r.status.toLowerCase().contains('مكتمل')) ...[
-                  const SizedBox(height: 10),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: (r.isPaymentProcessed ? const Color(0xFF16A34A) : const Color(0xFFEA580C))
-                          .withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: (r.isPaymentProcessed ? const Color(0xFF16A34A) : const Color(0xFFEA580C))
-                            .withValues(alpha: 0.2),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          children: [
-                            Icon(
-                              r.isPaymentProcessed ? Icons.check_circle_rounded : Icons.pending_actions_rounded,
-                              size: 15,
-                              color: r.isPaymentProcessed ? const Color(0xFF16A34A) : const Color(0xFFEA580C),
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              r.isPaymentProcessed ? 'حالة الدفع: تم الدفع' : 'حالة الدفع: لم يتم الدفع',
-                              style: GoogleFonts.cairo(
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                                color: r.isPaymentProcessed ? const Color(0xFF16A34A) : const Color(0xFFEA580C),
-                              ),
-                            ),
-                          ],
-                        ),
-                        if (r.reportAmountPaid != null && r.reportAmountPaid!.isNotEmpty)
-                          Text(
-                            '${r.reportAmountPaid} ل.س',
-                            style: GoogleFonts.cairo(
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                              color: const Color(0xFF0F172A),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
-
-                const SizedBox(height: 10),
-                Divider(color: Colors.grey.shade100, height: 1),
-                const SizedBox(height: 8),
-
-                // Bottom Row: Date/Time + View details label
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    if (statusDate != null)
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.access_time_rounded,
-                            size: 14,
-                            color: Colors.grey.shade500,
-                          ),
-                          const SizedBox(width: 5),
-                          Text(
-                            _formatDateTime(statusDate),
-                            style: GoogleFonts.cairo(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
-                              color: const Color(0xFF64748B),
-                            ),
-                          ),
-                        ],
-                      )
-                    else
-                      const SizedBox.shrink(),
-                    Row(
-                      children: [
-                        Text(
-                          'عرض التفاصيل',
-                          style: GoogleFonts.cairo(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.blue,
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        const Icon(
-                          Icons.arrow_back_ios_new_rounded,
-                          size: 11,
-                          color: Colors.blue,
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ],
-            ),
+      progressStep: _progressStep(r.status),
+      isExpanded: isExpanded,
+      onToggle: () => _toggleExpand(r.id),
+      metaItems: [
+        OrderMetaItem(
+          icon: Icons.engineering_rounded,
+          label: 'الفني المختص',
+          value: workerName ?? 'لم يُحدد بعد',
+          valueColor: workerName == null ? const Color(0xFF94A3B8) : null,
+        ),
+        if (hasCoupon)
+          OrderMetaItem(
+            icon: Icons.confirmation_num_rounded,
+            label: 'كوبون الخصم',
+            value: r.couponDiscountDisplay != null
+                ? '${r.couponCode ?? "كوبون"} (خصم ${r.couponDiscountDisplay})'
+                : (r.couponCode ?? ''),
+            valueColor: const Color(0xFF059669),
           ),
+        if (statusDate != null)
+          OrderMetaItem(
+            icon: Icons.event_note_rounded,
+            label: 'آخر تحديث',
+            value: _formatDateTime(statusDate),
+          ),
+      ],
+      description: r.description,
+      actionBar: SizedBox(
+        width: double.infinity,
+        child: OrderActionButton(
+          label: 'فتح الطلب والتقرير الكامل',
+          icon: Icons.arrow_outward_rounded,
+          onPressed: () => Get.to(() => RequestDetailView(request: r)),
         ),
       ),
     );
@@ -649,13 +485,13 @@ class _RequestsViewState extends State<RequestsView> {
 Color _getStatusColor(String status, {bool isPaymentProcessed = false}) {
   final s = status.toLowerCase();
   if (s.contains('pending') || s.contains('قيد')) {
-    return const Color(0xFFD97706);
+    return const Color(0xFF4B6CF7);
   }
   if (s.contains('approved') || s.contains('موافق')) {
     return Colors.blue;
   }
   if (s.contains('completed') || s.contains('مكتمل')) {
-    return isPaymentProcessed ? const Color(0xFF16A34A) : const Color(0xFFEA580C);
+    return const Color(0xFF16A34A);
   }
   if (s.contains('cancel') ||
       s.contains('canceled') ||
@@ -673,7 +509,7 @@ String _getStatusText(String status, {bool isPaymentProcessed = false}) {
   if (s.contains('pending') || s.contains('قيد')) return 'قيد الانتظار';
   if (s.contains('approved') || s.contains('موافق')) return 'موافق عليه';
   if (s.contains('completed') || s.contains('مكتمل')) {
-    return isPaymentProcessed ? 'مكتمل (تم الدفع)' : 'مكتمل (لم يتم الدفع)';
+    return 'مكتمل';
   }
   if (s.contains('cancel') ||
       s.contains('canceled') ||
@@ -684,6 +520,45 @@ String _getStatusText(String status, {bool isPaymentProcessed = false}) {
     return 'ملغي';
   }
   return status;
+}
+
+IconData _getStatusIcon(String status, {bool isPaymentProcessed = false}) {
+  final s = status.toLowerCase();
+  if (s.contains('pending') || s.contains('قيد')) {
+    return Icons.schedule_rounded;
+  }
+  if (s.contains('approved') || s.contains('موافق')) {
+    return Icons.handyman_rounded;
+  }
+  if (s.contains('completed') || s.contains('مكتمل')) {
+    return Icons.verified_rounded;
+  }
+  if (s.contains('cancel') ||
+      s.contains('canceled') ||
+      s.contains('reject') ||
+      s.contains('rejected') ||
+      s.contains('رفض') ||
+      s.contains('ملغ')) {
+    return Icons.cancel_outlined;
+  }
+  return Icons.build_circle_outlined;
+}
+
+int _progressStep(String status) {
+  final s = status.toLowerCase();
+  if (s.contains('pending') || s.contains('قيد')) return 1;
+  if (s.contains('approved') || s.contains('موافق')) return 2;
+  if (s.contains('completed') || s.contains('مكتمل')) return 3;
+  return 0;
+}
+
+String _formatShortDate(DateTime? dt) {
+  if (dt == null) return '';
+  final local = dt.toLocal();
+  final y = local.year.toString();
+  final m = local.month.toString().padLeft(2, '0');
+  final d = local.day.toString().padLeft(2, '0');
+  return '$y/$m/$d';
 }
 
 String _formatDateTime(DateTime? dt) {

@@ -28,8 +28,8 @@ android {
         applicationId = "com.salhlysyr.app"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
-        versionCode = 11      // عدّل مع كل إصدار جديد
-        versionName = "1.0.2" // عدّل النسخة
+        versionCode = 12      // عدّل مع كل إصدار جديد
+        versionName = "1.0.3" // عدّل النسخة
     }
 
     signingConfigs {

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:salhly/configs/app_colors.dart';
+import 'package:salhly/core/widgets/expandable_order_card.dart';
+import 'package:salhly/core/widgets/order_card_parts.dart';
 import 'package:salhly/features/home/sell_requests/sell_piece_request_model.dart';
 import 'package:salhly/features/home/sell_requests/sell_requests_controller.dart';
 import 'sell_piece_detail_view.dart';
@@ -83,7 +85,11 @@ class _MediaPreviewState extends State<MediaPreview> {
                     top: 20,
                     right: 12,
                     child: IconButton(
-                      icon: Icon(Icons.close, color: Colors.white, size: 28),
+                      icon: const Icon(
+                        Icons.close,
+                        color: Colors.white,
+                        size: 28,
+                      ),
                       onPressed: () => Navigator.of(context).pop(),
                     ),
                   ),
@@ -93,17 +99,17 @@ class _MediaPreviewState extends State<MediaPreview> {
           );
         },
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(10),
           child: Image.network(
             widget.image!.imageUrl,
-            width: 120,
-            height: 80,
-            fit: BoxFit.cover,
+            width: 110,
+            height: 76,
+            fit: BoxFit.fill,
             errorBuilder: (c, e, s) => Container(
-              width: 120,
-              height: 80,
+              width: 110,
+              height: 76,
               color: Colors.grey.shade200,
-              child: Icon(Icons.broken_image, color: Colors.grey),
+              child: const Icon(Icons.broken_image, color: Colors.grey),
             ),
           ),
         ),
@@ -128,324 +134,289 @@ class _MediaPreviewState extends State<MediaPreview> {
                 size: 28,
               ),
             ),
-            SizedBox(width: 8),
+            const SizedBox(width: 8),
             Text('تشغيل', style: GoogleFonts.cairo(fontSize: 13)),
           ],
         ),
       );
     }
 
-    return SizedBox.shrink();
+    return const SizedBox.shrink();
   }
 }
 
 class _SellRequestsViewState extends State<SellRequestsView> {
   final controller = Get.put(SellRequestsController());
+  final Set<int> _expandedIds = {};
+
+  void _toggleExpand(int id) {
+    setState(() {
+      if (_expandedIds.contains(id)) {
+        _expandedIds.remove(id);
+      } else {
+        _expandedIds.add(id);
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(body: Stack(children: [
-      Positioned.fill(child: Container(color: Colors.white)),
-      Positioned(
-        top: 0,
-        left: 0,
-        right: 0,
-        height: MediaQuery.of(context).size.height * 0.35,
-        child: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                Colors.blue,
-                Colors.blue.withOpacity(0.55),
-                Colors.white,
-              ],
-              stops: const [0.0, 0.6, 1.0],
-            ),
+    return Scaffold(
+      backgroundColor: const Color(0xFFF8FAFC),
+      appBar: AppBar(
+        centerTitle: true,
+        elevation: 4,
+        shadowColor: Colors.blue.withValues(alpha: 0.25),
+        backgroundColor: Colors.blue,
+        surfaceTintColor: Colors.transparent,
+        title: Text(
+          'طلبات البيع',
+          style: GoogleFonts.cairo(
+            color: Colors.white,
+            fontWeight: FontWeight.w800,
+            fontSize: 17,
           ),
         ),
+        leading: IconButton(
+          icon: const Icon(
+            Icons.arrow_back_ios_new_rounded,
+            color: Colors.white,
+            size: 20,
+          ),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
       ),
-      GetBuilder<SellRequestsController>(
+      body: GetBuilder<SellRequestsController>(
         builder: (controller) {
           if (controller.isLoading) {
-            return Center(
-              child: CircularProgressIndicator(color: AppColors.four),
+            return const Center(
+              child: CircularProgressIndicator(color: Colors.blue),
             );
           }
 
-          return Padding(
-            padding: const EdgeInsets.fromLTRB(8, 12, 8, 16),
-            child: Column(
-              children: [
+          if (controller.requests.isEmpty) {
+            return Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 80,
+                    height: 80,
+                    decoration: BoxDecoration(
+                      color: Colors.blue.withValues(alpha: 0.08),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.sell_outlined,
+                      size: 40,
+                      color: Colors.blue,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'لا توجد طلبات بيع حالياً',
+                    style: GoogleFonts.cairo(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: const Color(0xFF1E293B),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }
 
-                SizedBox(height: 40),
+          return ListView.builder(
+            controller: controller.scrollController,
+            physics: const BouncingScrollPhysics(
+              parent: AlwaysScrollableScrollPhysics(),
+            ),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+            itemCount:
+                controller.requests.length + (controller.isLoadingMore ? 1 : 0),
+            itemBuilder: (context, index) {
+              if (index == controller.requests.length) {
+                return const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 16),
+                  child: Center(
+                    child: CircularProgressIndicator(color: Colors.blue),
+                  ),
+                );
+              }
+              final r = controller.requests[index];
+              return _buildSellCard(r);
+            },
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildSellCard(SellPieceRequest r) {
+    final firstPiece = r.pieces.isNotEmpty ? r.pieces.first : null;
+    final firstImage = (firstPiece != null && firstPiece.images.isNotEmpty)
+        ? firstPiece.images.first.imageUrl
+        : null;
+    final title =
+        (firstPiece != null && firstPiece.description.trim().isNotEmpty)
+        ? firstPiece.description.trim()
+        : 'طلب بيع قطعة';
+    final priceTag = (firstPiece != null && firstPiece.expectedPrice.isNotEmpty)
+        ? '${firstPiece.expectedPrice} ${firstPiece.currency == 'USD' ? '\$' : 'ل.س'}'
+        : null;
+    final s = r.status.toLowerCase();
+    final step = s == 'pending'
+        ? 1
+        : s == 'approved'
+        ? 3
+        : 0;
+
+    return ExpandableOrderCard(
+      id: r.id,
+      typeLabel: 'بيع',
+      title: title,
+      subtitle: r.pieces.length > 1 ? '${r.pieces.length} قطع' : null,
+      priceTag: priceTag,
+      dateText: r.createdAt.toLocal().toString().split(' ')[0],
+      statusText: _getStatusText(r.status),
+      statusColor: _getStatusColor(r.status),
+      leadingIcon: Icons.sell_rounded,
+      leadingImageUrl: firstImage,
+      progressStep: step,
+      isExpanded: _expandedIds.contains(r.id),
+      onToggle: () => _toggleExpand(r.id),
+      metaItems: [
+        if (r.user.name.isNotEmpty)
+          OrderMetaItem(
+            icon: Icons.person_rounded,
+            label: 'صاحب الطلب',
+            value: r.user.name,
+          ),
+        if (r.user.phone.isNotEmpty)
+          OrderMetaItem(
+            icon: Icons.phone_rounded,
+            label: 'رقم التواصل',
+            value: r.user.phone,
+          ),
+      ],
+      description: r.adminNote,
+      customExpandedContent: Column(
+        children: r.pieces.asMap().entries.map((e) {
+          final piece = e.value;
+          return Container(
+            width: double.infinity,
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 Row(
                   children: [
-                    GestureDetector(
-                        onTap: (){
-                          Navigator.of(context).pop();
-                        },
-                        child: Icon(Icons.arrow_back, color: Colors.white, size: 28)),
-                    const SizedBox(width: 12),
+                    Container(
+                      width: 22,
+                      height: 22,
+                      alignment: Alignment.center,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFF0F172A),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Text(
+                        '${e.key + 1}',
+                        style: GoogleFonts.cairo(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w900,
+                          color: Colors.white,
+                          height: 1.1,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'القطعة ${e.key + 1}',
+                        style: GoogleFonts.cairo(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w800,
+                          color: const Color(0xFF0F172A),
+                        ),
+                      ),
+                    ),
                     Text(
-                      'طلبات البيع',
+                      '${piece.expectedPrice} ${piece.currency == 'USD' ? '\$' : 'ل.س'}',
                       style: GoogleFonts.cairo(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w900,
+                        color: const Color(0xFF0F766E),
                       ),
                     ),
                   ],
                 ),
-                SizedBox(height: 20),
-                Expanded(
-                  child: controller.requests.isEmpty
-                      ? Center(
-                          child: Text(
-                            'لا توجد طلبات بيع حالياً',
-                            style: GoogleFonts.cairo(
-                              fontSize: 16,
-                              color: AppColors.four,
-                            ),
-                          ),
-                        )
-                      : ListView.separated(
-                          controller: controller.scrollController,
-                          separatorBuilder: (_, __) => SizedBox(height: 14),
-                          itemCount: controller.requests.length + (controller.isLoadingMore ? 1 : 0),
-                          itemBuilder: (context, index) {
-                            if (index == controller.requests.length) {
-                              return  Padding(
-                                padding: EdgeInsets.symmetric(vertical: 16),
-                                child: Center(child: CircularProgressIndicator(color: AppColors.four)),
-                              );
-                            }
-                            final r = controller.requests[index];
-                            return InkWell(
-                              onTap: () => Get.to(() => SellPieceDetailView(requestId: r.id)),
-                              borderRadius: BorderRadius.circular(18),
-                              child: Container(
-                              padding: const EdgeInsets.all(0),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(18),
-                                gradient: LinearGradient(
-                                  colors: [Colors.white, Colors.white],
-                                ),
-                                border: Border.all(
-                                  color: Colors.grey.withOpacity(0.06),
-                                ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withOpacity(0.05),
-                                    blurRadius: 18,
-                                    offset: Offset(0, 8),
-                                  ),
-                                ],
-                              ),
-                              child: Stack(
-                                children: [
-                                  // Status badge (top right)
-                                  Positioned(
-                                    top: 0,
-                                    right: 0,
-                                    child: Container(
-                                      padding: EdgeInsets.symmetric(
-                                        horizontal: 14,
-                                        vertical: 6,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: _getStatusColor(r.status),
-                                        borderRadius: const BorderRadius.only(
-                                          topRight: Radius.circular(18),
-                                          bottomLeft: Radius.circular(14),
-                                        ),
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: Colors.black.withOpacity(
-                                              0.12,
-                                            ),
-                                            blurRadius: 8,
-                                            offset: Offset(0, 4),
-                                          ),
-                                        ],
-                                      ),
-                                      child: Row(
-                                        children: [
-                                          Icon(
-                                            _getStatusIcon(r.status),
-                                            color: Colors.white,
-                                            size: 16,
-                                          ),
-                                          SizedBox(width: 6),
-                                          Text(
-                                            _getStatusText(r.status),
-                                            style: GoogleFonts.cairo(
-                                              color: Colors.white,
-                                              fontSize: 13,
-                                              fontWeight: FontWeight.bold,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                  // Main content
-                                  Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 16,
-                                      vertical: 16,
-                                    ),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        SizedBox(height: 28),
-                                        Row(
-                                          children: [
-                                            Icon(
-                                              Icons.person,
-                                              color: AppColors.four,
-                                              size: 18,
-                                            ),
-                                            SizedBox(width: 6),
-                                            Expanded(
-                                              child: Text(
-                                                r.user.name,
-                                                style:
-                                                    GoogleFonts.cairo(
-                                                      fontSize: 16,
-                                                      fontWeight:
-                                                          FontWeight
-                                                              .bold,
-                                                      color: Colors
-                                                          .black87,
-                                                    ),
-                                                maxLines: 1,
-                                                overflow: TextOverflow
-                                                    .ellipsis,
-                                              ),
-                                            ),
-                                            SizedBox(width: 8),
-                                            Icon(
-                                              Icons.calendar_today,
-                                              color: Colors.grey,
-                                              size: 15,
-                                            ),
-                                            SizedBox(width: 3),
-                                            Text(
-                                              r.createdAt
-                                                  .toLocal()
-                                                  .toString()
-                                                  .split(' ')[0],
-                                              style: GoogleFonts.cairo(
-                                                fontSize: 12,
-                                                color: Colors.black45,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                        SizedBox(height: 7),
-                                        ...r.pieces.map((piece) => Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            Row(
-                                              children: [
-                                                Icon(
-                                                  Icons.attach_money,
-                                                  color: AppColors.four,
-                                                  size: 16,
-                                                ),
-                                                SizedBox(width: 5),
-                                                Text(
-                                                  'السعر المتوقع: ${piece.expectedPrice} ${piece.currency == 'USD' ? '\$' : 'ل.س'}',
-                                                  style:
-                                                      GoogleFonts.cairo(
-                                                        fontSize: 13,
-                                                        color: Colors
-                                                            .black54,
-                                                      ),
-                                                ),
-                                              ],
-                                            ),
-                                            SizedBox(height: 8),
-                                            Text(
-                                              piece.description ?? '',
-                                              maxLines: 2,
-                                              overflow:
-                                                  TextOverflow.ellipsis,
-                                              style: GoogleFonts.cairo(
-                                                fontSize: 13,
-                                                color: Colors.black87,
-                                              ),
-                                            ),
-                                            SizedBox(height: 10),
-                                            // Media
-                                            if (piece.images.isNotEmpty)
-                                              Wrap(
-                                                spacing: 8,
-                                                runSpacing: 8,
-                                                children: piece.images.map((img) => MediaPreview(image: img)).toList(),
-                                              ),
-                                          ],
-                                        )),
-                                        SizedBox(height: 10),
-                                        Row(
-                                          children: [
-                                            Icon(
-                                              Icons.phone,
-                                              size: 15,
-                                              color: AppColors.four,
-                                            ),
-                                            SizedBox(width: 5),
-                                            Text(
-                                              r.user.phone,
-                                              style: GoogleFonts.cairo(
-                                                fontSize: 13,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ) );
-                          },
-                        ),
-                ),
+                if (piece.description.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    piece.description,
+                    style: GoogleFonts.cairo(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: const Color(0xFF334155),
+                      height: 1.5,
+                    ),
+                  ),
+                ],
+                if (piece.images.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: piece.images
+                        .map((img) => MediaPreview(image: img))
+                        .toList(),
+                  ),
+                ],
               ],
             ),
           );
-        },
+        }).toList(),
       ),
-   ]) );
+      actionBar: SizedBox(
+        width: double.infinity,
+        child: OrderActionButton(
+          label: 'فتح طلب البيع الكامل',
+          icon: Icons.arrow_outward_rounded,
+          onPressed: () => Get.to(() => SellPieceDetailView(requestId: r.id)),
+        ),
+      ),
+    );
   }
 
   Color _getStatusColor(String status) {
     switch (status.toLowerCase()) {
       case 'pending':
-        return Colors.deepOrangeAccent;
+        return const Color(0xFF4B6CF7);
       case 'approved':
-        return Colors.green;
+        return const Color(0xFF16A34A);
       case 'rejected':
-        return Colors.red;
+        return const Color(0xFFDC2626);
       default:
-        return Colors.grey;
+        return const Color(0xFF64748B);
     }
   }
 
   IconData _getStatusIcon(String status) {
     switch (status.toLowerCase()) {
       case 'pending':
-        return Icons.hourglass_empty;
+        return Icons.hourglass_empty_rounded;
       case 'approved':
-        return Icons.check_circle;
+        return Icons.check_circle_rounded;
       case 'rejected':
-        return Icons.cancel;
+        return Icons.cancel_rounded;
       default:
-        return Icons.help;
+        return Icons.help_outline_rounded;
     }
   }
 

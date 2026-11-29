@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../widgets/home_drawer.dart';
 import '../../requests/view/requests_view.dart';
 import '../../user/view/update_user.dart';
 import 'all_offers_view.dart';
@@ -22,9 +23,9 @@ class _HomeNavigationViewState extends State<HomeNavigationView> {
   final List<Widget> _pages = const [
     HomePageView(),
     SellExchangeHomeView(),
-    AllOffersView(title: 'العروض', useExchangeOffers: false),
-    RequestsView(),
-    UpdateUser(),
+    AllOffersView(title: 'العروض', useExchangeOffers: false, isFromNav: true),
+    RequestsView(isFromNav: true),
+    UpdateUser(isFromNav: true),
   ];
 
   void _onItemTapped(int index) {
@@ -35,77 +36,87 @@ class _HomeNavigationViewState extends State<HomeNavigationView> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: IndexedStack(
-        index: _selectedIndex,
-        children: _pages,
-      ),
-      extendBody: true,
-      bottomNavigationBar: SafeArea(
-        top: false,
-        minimum: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(28),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-            child: Container(
-              height: 74,
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.68),
-                borderRadius: BorderRadius.circular(28),
-                border: Border.all(
-                  color: Colors.white.withOpacity(0.65),
-                  width: 1.2,
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop) {
+          if (_selectedIndex != 0) {
+            setState(() => _selectedIndex = 0);
+          } else {
+            SystemNavigator.pop();
+          }
+        }
+      },
+      child: Scaffold(
+        drawer: const HomeDrawer(),
+        body: IndexedStack(index: _selectedIndex, children: _pages),
+        extendBody: true,
+        bottomNavigationBar: SafeArea(
+          top: false,
+          minimum: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(28),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+              child: Container(
+                height: 74,
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.68),
+                  borderRadius: BorderRadius.circular(28),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.65),
+                    width: 1.2,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFF0F172A).withValues(alpha: 0.09),
+                      blurRadius: 28,
+                      offset: const Offset(0, 10),
+                      spreadRadius: 0,
+                    ),
+                    BoxShadow(
+                      color: Colors.blue.withValues(alpha: 0.14),
+                      blurRadius: 18,
+                      offset: const Offset(0, 4),
+                      spreadRadius: -2,
+                    ),
+                  ],
                 ),
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFF0F172A).withOpacity(0.09),
-                    blurRadius: 28,
-                    offset: const Offset(0, 10),
-                    spreadRadius: 0,
-                  ),
-                  BoxShadow(
-                    color: Colors.blue.withOpacity(0.14),
-                    blurRadius: 18,
-                    offset: const Offset(0, 4),
-                    spreadRadius: -2,
-                  ),
-                ],
-              ),
-              child: Row(
-                children: [
-                  _buildDestination(
-                    index: 0,
-                    icon: Icons.home_outlined,
-                    selectedIcon: Icons.home_rounded,
-                    label: 'الرئيسية',
-                  ),
-                  _buildDestination(
-                    index: 1,
-                    icon: Icons.swap_horiz_outlined,
-                    selectedIcon: Icons.swap_horiz_rounded,
-                    label: 'بيع واستبدال',
-                  ),
-                  _buildDestination(
-                    index: 2,
-                    icon: Icons.local_offer_outlined,
-                    selectedIcon: Icons.local_offer_rounded,
-                    label: 'العروض',
-                  ),
-                  _buildDestination(
-                    index: 3,
-                    icon: Icons.receipt_long_outlined,
-                    selectedIcon: Icons.receipt_long_rounded,
-                    label: 'الطلبات',
-                  ),
-                  _buildDestination(
-                    index: 4,
-                    icon: Icons.person_outline_rounded,
-                    selectedIcon: Icons.person_rounded,
-                    label: 'حسابي',
-                  ),
-                ],
+                child: Row(
+                  children: [
+                    _buildDestination(
+                      index: 0,
+                      icon: Icons.home_outlined,
+                      selectedIcon: Icons.home_rounded,
+                      label: 'الرئيسية',
+                    ),
+                    _buildDestination(
+                      index: 1,
+                      icon: Icons.swap_horiz_outlined,
+                      selectedIcon: Icons.swap_horiz_rounded,
+                      label: 'بيع واستبدال',
+                    ),
+                    _buildDestination(
+                      index: 2,
+                      icon: Icons.local_offer_outlined,
+                      selectedIcon: Icons.local_offer_rounded,
+                      label: 'العروض',
+                    ),
+                    _buildDestination(
+                      index: 3,
+                      icon: Icons.receipt_long_outlined,
+                      selectedIcon: Icons.receipt_long_rounded,
+                      label: 'الطلبات',
+                    ),
+                    _buildDestination(
+                      index: 4,
+                      icon: Icons.person_outline_rounded,
+                      selectedIcon: Icons.person_rounded,
+                      label: 'حسابي',
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -130,9 +141,7 @@ class _HomeNavigationViewState extends State<HomeNavigationView> {
           duration: const Duration(milliseconds: 280),
           curve: Curves.easeOutCubic,
           padding: const EdgeInsets.symmetric(vertical: 2),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-          ),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(20)),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
@@ -148,7 +157,7 @@ class _HomeNavigationViewState extends State<HomeNavigationView> {
                   boxShadow: isSelected
                       ? [
                           BoxShadow(
-                            color: Colors.blue.withOpacity(0.35),
+                            color: Colors.blue.withValues(alpha: 0.35),
                             blurRadius: 10,
                             offset: const Offset(0, 4),
                           ),
@@ -158,10 +167,8 @@ class _HomeNavigationViewState extends State<HomeNavigationView> {
                 child: Center(
                   child: AnimatedSwitcher(
                     duration: const Duration(milliseconds: 200),
-                    transitionBuilder: (child, animation) => ScaleTransition(
-                      scale: animation,
-                      child: child,
-                    ),
+                    transitionBuilder: (child, animation) =>
+                        ScaleTransition(scale: animation, child: child),
                     child: Icon(
                       isSelected ? selectedIcon : icon,
                       key: ValueKey('$index-$isSelected'),
@@ -177,12 +184,9 @@ class _HomeNavigationViewState extends State<HomeNavigationView> {
               AnimatedDefaultTextStyle(
                 duration: const Duration(milliseconds: 240),
                 style: GoogleFonts.cairo(
-                  color: isSelected
-                      ? Colors.blue
-                      : const Color(0xFF64748B),
+                  color: isSelected ? Colors.blue : const Color(0xFF64748B),
                   fontSize: isSelected ? 11 : 10,
-                  fontWeight:
-                      isSelected ? FontWeight.w800 : FontWeight.w600,
+                  fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
                   height: 1.1,
                 ),
                 child: Text(
@@ -198,4 +202,3 @@ class _HomeNavigationViewState extends State<HomeNavigationView> {
     );
   }
 }
-

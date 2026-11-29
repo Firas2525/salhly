@@ -34,8 +34,8 @@ class _HomeAdminViewState extends State<HomeAdminView> {
   final List<Widget> _pages = const [
     HomePageView(),
     AdminOrdersTab(),
-    AllOffersView(title: 'العروض', useExchangeOffers: false),
-    UpdateUser(),
+    AllOffersView(title: 'العروض', useExchangeOffers: false, isFromNav: true),
+    UpdateUser(isFromNav: true),
   ];
 
   void _onItemTapped(int index) {

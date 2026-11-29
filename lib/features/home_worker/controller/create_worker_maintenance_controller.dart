@@ -471,6 +471,14 @@ class CreateWorkerMaintenanceController extends GetxController {
     return '$m:$s';
   }
 
+  // Helper to check if worker entered any completion/collection report data
+  bool get hasReportData {
+    return amountPaidController.text.trim().isNotEmpty ||
+        repairPercentageController.text.trim().isNotEmpty ||
+        reportDescriptionController.text.trim().isNotEmpty ||
+        reportFiles.isNotEmpty;
+  }
+
   // 5. Validation
   bool validate() {
     print("\n🔍 --- [Validating External Order Form] ---");
@@ -494,21 +502,28 @@ class CreateWorkerMaintenanceController extends GetxController {
       showAppSnackbar('تنبيه', 'يرجى تحديد نوع الخدمة الأساسية', isError: true);
       return false;
     }
-    if (amountPaidController.text.trim().isEmpty) {
-      print("❌ Validation Failed: Amount paid is empty");
-      showAppSnackbar('تنبيه', 'يرجى إدخال المبلغ المدفوع / المقبوض', isError: true);
-      return false;
+
+    // تقرير الإنجاز والتحصيل اختياري:
+    // إذا لم يدخل العامل أي بيانات منه، يمر الطلب ليتم تسجيله كطلب موافق عليه غير مكتمل بشكل نظامي
+    // أما إذا أدخل أي جزء منه (مثل المبلغ المقبوض أو نسبة صلحلي أو الوصف) فيلزم بإكمال باقي البيانات
+    if (hasReportData) {
+      if (amountPaidController.text.trim().isEmpty) {
+        print("❌ Validation Failed: Amount paid is empty when report is partially filled");
+        showAppSnackbar('تنبيه', 'بما أنك قمت بتعبئة بيانات التقرير، يرجى إدخال المبلغ المقبوض', isError: true);
+        return false;
+      }
+      if (repairPercentageController.text.trim().isEmpty) {
+        print("❌ Validation Failed: Repair percentage is empty when report is partially filled");
+        showAppSnackbar('تنبيه', 'يرجى إدخال قيمة صافي ربح صلحلي لإتمام التقرير', isError: true);
+        return false;
+      }
+      if (reportDescriptionController.text.trim().isEmpty) {
+        print("❌ Validation Failed: Report description is empty when report is partially filled");
+        showAppSnackbar('تنبيه', 'يرجى كتابة تقرير الصيانة والإجراءات المنفذة لإتمام التقرير', isError: true);
+        return false;
+      }
     }
-    if (repairPercentageController.text.trim().isEmpty) {
-      print("❌ Validation Failed: Repair percentage is empty");
-      showAppSnackbar('تنبيه', 'يرجى إدخال نسبة صلحلي (%)', isError: true);
-      return false;
-    }
-    if (reportDescriptionController.text.trim().isEmpty) {
-      print("❌ Validation Failed: Report description is empty");
-      showAppSnackbar('تنبيه', 'يرجى كتابة تقرير الصيانة المنفذة', isError: true);
-      return false;
-    }
+
     print("✅ Form Validation Passed Successfully!");
     return true;
   }
@@ -542,12 +557,13 @@ class CreateWorkerMaintenanceController extends GetxController {
       final address = addressController.text.trim();
       final serviceIdStr = selectedService!.id.toString();
       final subServiceIdStr = selectedSubService?.id.toString();
+      final isWithReport = hasReportData;
+
       final description = descriptionController.text.trim().isNotEmpty
           ? descriptionController.text.trim()
-          : (reportDescriptionController.text.trim());
-      final reportDescription = reportDescriptionController.text.trim();
-      final amountPaid = amountPaidController.text.trim();
-      final repairPercentage = repairPercentageController.text.trim();
+          : (isWithReport && reportDescriptionController.text.trim().isNotEmpty
+              ? reportDescriptionController.text.trim()
+              : 'طلب صيانة خارجي مسجل بواسطة الفني');
 
       request.fields['full_name'] = fullName;
       request.fields['phone_number'] = phoneNumber;
@@ -557,9 +573,6 @@ class CreateWorkerMaintenanceController extends GetxController {
         request.fields['sub_service_id'] = subServiceIdStr;
       }
       request.fields['description'] = description;
-      request.fields['report_description'] = reportDescription;
-      request.fields['amount_paid'] = amountPaid;
-      request.fields['repair_percentage'] = repairPercentage;
 
       // Add issue media attachments (files[...])
       for (int i = 0; i < imageFiles.length; i++) {
@@ -584,15 +597,26 @@ class CreateWorkerMaintenanceController extends GetxController {
         );
       }
 
-      // Add report completion files (report_files[...])
-      for (int i = 0; i < reportFiles.length; i++) {
-        if (reportFiles[i].existsSync()) {
-          request.files.add(
-            await http.MultipartFile.fromPath(
-              'report_files[$i]',
-              reportFiles[i].path,
-            ),
-          );
+      // إرسال بيانات التقرير والتحصيل فقط إذا قام العامل بتعبئتها
+      if (isWithReport) {
+        final reportDescription = reportDescriptionController.text.trim();
+        final amountPaid = amountPaidController.text.trim();
+        final repairPercentage = repairPercentageController.text.trim();
+
+        request.fields['report_description'] = reportDescription;
+        request.fields['amount_paid'] = amountPaid;
+        request.fields['repair_percentage'] = repairPercentage;
+
+        // Add report completion files (report_files[...])
+        for (int i = 0; i < reportFiles.length; i++) {
+          if (reportFiles[i].existsSync()) {
+            request.files.add(
+              await http.MultipartFile.fromPath(
+                'report_files[$i]',
+                reportFiles[i].path,
+              ),
+            );
+          }
         }
       }
 
@@ -635,7 +659,13 @@ class CreateWorkerMaintenanceController extends GetxController {
       }
 
       if (streamed.statusCode == 200 || streamed.statusCode == 201) {
-        final msg = data is Map ? (data['message'] ?? 'تم إنشاء طلب الصيانة والتقرير بنجاح') : 'تم إنشاء طلب الصيانة والتقرير بنجاح';
+        final String successTitle = isWithReport
+            ? 'تم تسجيل الطلب وإنهاء التقرير'
+            : 'تم تسجيل الطلب كموافق عليه';
+        final String defaultMsg = isWithReport
+            ? 'تم إنشاء طلب الصيانة وحفظ تقرير الإنجاز والتحصيل بنجاح.'
+            : 'تم تسجيل طلب الصيانة بنجاح، يمكنك متابعة العمل عليه ورفع التقرير لاحقاً من قائمة الطلبات.';
+        final msg = data is Map ? (data['message'] ?? defaultMsg) : defaultMsg;
         final orderId = data is Map && data['data'] != null ? data['data']['id'] : null;
 
         // Refresh orders in HomeWorkerController if registered
@@ -668,7 +698,7 @@ class CreateWorkerMaintenanceController extends GetxController {
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'تم تسجيل الطلب بنجاح',
+                    successTitle,
                     style: GoogleFonts.cairo(
                       fontSize: 17,
                       fontWeight: FontWeight.bold,

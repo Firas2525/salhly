@@ -109,6 +109,10 @@ class NotificationsController extends GetxController {
     }
   }
 
+  Future<void> refreshNotifications() async {
+    await _loadNotifications();
+  }
+
   void markAsRead(int id) {
     // Call API in background
     _service.markNotificationAsRead(id);
@@ -131,5 +135,22 @@ class NotificationsController extends GetxController {
         update();
       }
     }
+  }
+
+  void markAllAsRead() {
+    for (final n in notifications) {
+      if (!n.isRead) {
+        _service.markNotificationAsRead(n.id);
+      }
+    }
+    notifications = notifications.map((n) => n.copyWith(isRead: true)).toList();
+    unreadCount = 0;
+    final hc = _homeController;
+    if (hc != null) {
+      hc.notifications = notifications;
+      hc.unreadNotificationsCount = 0;
+      hc.update();
+    }
+    update();
   }
 }

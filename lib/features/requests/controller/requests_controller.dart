@@ -142,6 +142,11 @@ class RequestsController extends GetxController {
       var response = await request.send();
       var responseBody = await response.stream.bytesToString();
 
+      print("\n================== Response [Get User Requests - Page 1] ==================");
+      print("Status Code: ${response.statusCode}");
+      print("Response Body:\n$responseBody");
+      print("===========================================================================\n");
+
       if (response.statusCode == 403 || response.statusCode == 401) {
         await App.prefs.clear();
         Get.offAll(() => Login());
@@ -201,6 +206,11 @@ class RequestsController extends GetxController {
       request.headers.addAll(headers);
       var response = await request.send();
       var responseBody = await response.stream.bytesToString();
+
+      print("\n================== Response [Get User Requests - Page $nextPage] ==================");
+      print("Status Code: ${response.statusCode}");
+      print("Response Body:\n$responseBody");
+      print("===========================================================================\n");
 
       if (response.statusCode == 403 || response.statusCode == 401) {
         await App.prefs.clear();

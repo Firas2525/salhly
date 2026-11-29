@@ -16,6 +16,9 @@ class MaintenanceSuccessDialog extends StatefulWidget {
   final String? primaryButtonText;
   final VoidCallback? onPrimaryPressed;
   final VoidCallback? onHomePressed;
+  final String? couponCode;
+  final dynamic couponAmount;
+  final String? couponType;
 
   const MaintenanceSuccessDialog({
     super.key,
@@ -28,6 +31,9 @@ class MaintenanceSuccessDialog extends StatefulWidget {
     this.primaryButtonText,
     this.onPrimaryPressed,
     this.onHomePressed,
+    this.couponCode,
+    this.couponAmount,
+    this.couponType,
   });
 
   @override
@@ -41,6 +47,29 @@ class _MaintenanceSuccessDialogState extends State<MaintenanceSuccessDialog>
   late final AnimationController _rotateController;
   late final AnimationController _scaleController;
   late final Animation<double> _scaleAnimation;
+
+  bool get _hasCoupon {
+    if (widget.couponAmount != null &&
+        widget.couponAmount.toString().trim().isNotEmpty) {
+      return true;
+    }
+    if (widget.couponCode != null && widget.couponCode!.trim().isNotEmpty) {
+      return true;
+    }
+    return false;
+  }
+
+  String get _couponDiscountText {
+    final amt = widget.couponAmount?.toString() ?? '';
+    final type = widget.couponType?.toString().toLowerCase() ?? 'percent';
+    if (type == 'percent' || type.contains('percent') || type == '%') {
+      return 'تمتع بخصم كوبون بنسبة $amt%';
+    }
+    if (amt.isNotEmpty) {
+      return 'تمتع بخصم كوبون بقيمة $amt ل.س';
+    }
+    return 'تم تطبيق خصم الكوبون بنجاح';
+  }
 
   @override
   void initState() {
@@ -186,7 +215,105 @@ class _MaintenanceSuccessDialogState extends State<MaintenanceSuccessDialog>
                           height: 1.4,
                         ),
                       ),
-                      const SizedBox(height: 18),
+                      const SizedBox(height: 16),
+
+                      // Coupon Discount Banner (if coupon applied)
+                      if (_hasCoupon) ...[
+                        Container(
+                          margin: const EdgeInsets.only(bottom: 14),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              colors: [
+                                Color(0xFFECFDF5),
+                                Color(0xFFD1FAE5),
+                              ],
+                              begin: Alignment.topRight,
+                              end: Alignment.bottomLeft,
+                            ),
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(
+                              color: const Color(0xFF10B981)
+                                  .withValues(alpha: 0.5),
+                              width: 1.3,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(0xFF10B981)
+                                    .withValues(alpha: 0.1),
+                                blurRadius: 10,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 44,
+                                height: 44,
+                                decoration: BoxDecoration(
+                                  gradient: const LinearGradient(
+                                    colors: [
+                                      Color(0xFF10B981),
+                                      Color(0xFF059669),
+                                    ],
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                  ),
+                                  shape: BoxShape.circle,
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: const Color(0xFF10B981)
+                                          .withValues(alpha: 0.3),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 3),
+                                    ),
+                                  ],
+                                ),
+                                child: const Center(
+                                  child: Icon(
+                                    Icons.confirmation_num_rounded,
+                                    color: Colors.white,
+                                    size: 22,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      _couponDiscountText,
+                                      style: GoogleFonts.cairo(
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w800,
+                                        color: const Color(0xFF065F46),
+                                        height: 1.3,
+                                      ),
+                                    ),
+                                    if (widget.couponCode != null &&
+                                        widget.couponCode!.trim().isNotEmpty) ...[
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        'كود الكوبون: ${widget.couponCode}',
+                                        style: GoogleFonts.cairo(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w600,
+                                          color: const Color(0xFF047857),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
 
                       // --- Creative Info Box ---
                       Container(

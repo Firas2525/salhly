@@ -20,6 +20,10 @@ class MaintenanceOrderModel {
   final String? workerName;
   final int paymentProcessed;
   final List<OrderFile>? reportFiles;
+  final int? couponId;
+  final String? couponCode;
+  final dynamic couponAmount;
+  final String? couponType;
 
   MaintenanceOrderModel({
     required this.id,
@@ -31,6 +35,10 @@ class MaintenanceOrderModel {
     required this.description,
     required this.status,
     this.paymentProcessed = 0,
+    this.couponId,
+    this.couponCode,
+    this.couponAmount,
+    this.couponType,
     this.createdAt,
     this.updatedAt,
     this.pendingAt,
@@ -46,6 +54,31 @@ class MaintenanceOrderModel {
   });
 
   bool get isPaymentProcessed => paymentProcessed == 1;
+
+  bool get hasCoupon =>
+      couponId != null ||
+      (couponCode != null &&
+          couponCode!.trim().isNotEmpty &&
+          couponCode != 'null') ||
+      (couponAmount != null &&
+          couponAmount.toString().trim().isNotEmpty &&
+          couponAmount.toString() != '0' &&
+          couponAmount.toString() != 'null');
+
+  String? get couponDiscountDisplay {
+    if (couponAmount == null) return null;
+    var amt = couponAmount.toString().trim();
+    if (amt.isEmpty || amt == '0' || amt == 'null') return null;
+    if (amt.endsWith('%')) return amt;
+    final type = couponType?.toString().toLowerCase() ?? 'percent';
+    if (type == 'percent' ||
+        type.contains('percent') ||
+        type == '%' ||
+        type == 'percentage') {
+      return '$amt%';
+    }
+    return '$amt ل.س';
+  }
 
   factory MaintenanceOrderModel.fromJson(Map<String, dynamic> json) {
     // Handle service as either string or object
@@ -107,6 +140,38 @@ class MaintenanceOrderModel {
           : int.tryParse(json['payment_processed'].toString()) ?? 0;
     }
 
+    int? couponId;
+    if (json['coupon_id'] != null) {
+      couponId = json['coupon_id'] is int
+          ? json['coupon_id']
+          : int.tryParse(json['coupon_id'].toString());
+    }
+    String? couponCode = json['coupon_code']?.toString();
+    dynamic couponAmount = json['coupon_amount'] ??
+        json['discount'] ??
+        json['discount_amount'] ??
+        json['coupon_discount'];
+    String? couponType = json['coupon_type']?.toString();
+
+    if (json['coupon'] is Map) {
+      final cMap = json['coupon'] as Map;
+      couponId ??= cMap['id'] is int
+          ? cMap['id']
+          : int.tryParse(cMap['id']?.toString() ?? '');
+      couponCode = cMap['code']?.toString() ??
+          cMap['name']?.toString() ??
+          couponCode;
+      couponAmount ??= cMap['amount'] ??
+          cMap['discount'] ??
+          cMap['percentage'] ??
+          cMap['value'];
+      couponType ??= cMap['type']?.toString();
+    } else if (json['coupon'] is String &&
+        (json['coupon'] as String).trim().isNotEmpty &&
+        json['coupon'] != 'null') {
+      couponCode ??= (json['coupon'] as String).trim();
+    }
+
     return MaintenanceOrderModel(
       id: json['id'] ?? 0,
       fullName: json['full_name'] ?? json['name'] ?? '',
@@ -117,6 +182,10 @@ class MaintenanceOrderModel {
       description: json['description'] ?? '',
       status: json['status'] ?? 'pending',
       paymentProcessed: paymentProcessed,
+      couponId: couponId,
+      couponCode: couponCode,
+      couponAmount: couponAmount,
+      couponType: couponType,
       createdAt:
           json['created_at'] != null ? DateTime.tryParse(json['created_at'].toString()) : null,
       updatedAt:

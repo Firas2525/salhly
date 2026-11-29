@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -12,11 +11,7 @@ import '../controller/home_controller.dart';
 import '../model/service_model.dart';
 
 class GoldenServiceCard extends StatefulWidget {
-  const GoldenServiceCard({
-    super.key,
-    required this.service,
-    this.index = 0,
-  });
+  const GoldenServiceCard({super.key, required this.service, this.index = 0});
 
   final ServicesModel service;
   final int index;
@@ -30,15 +25,9 @@ class _GoldenServiceCardState extends State<GoldenServiceCard> {
 
   @override
   Widget build(BuildContext context) {
-    const double cardWidth = 200.0;
-    const double cardHeight = 104.0;
-    const String defaultBgImage = 'assets/images/114.jpg';
-
-    final homeCtrl = Get.isRegistered<HomeController>() ? Get.find<HomeController>() : null;
-    final String customGoldenImage = homeCtrl?.fullGoldenImage ?? '';
-    final String goldenTagTitle = (homeCtrl?.goldenTitle != null && homeCtrl!.goldenTitle.isNotEmpty)
-        ? homeCtrl.goldenTitle
-        : 'أولوية فورية';
+    const double cardWidth = 210.0;
+    const double cardHeight = 116.0;
+    final String serviceImageUrl = widget.service.fullImageUrl;
 
     return AnimatedScale(
       scale: _isPressed ? 0.96 : 1.0,
@@ -63,173 +52,210 @@ class _GoldenServiceCardState extends State<GoldenServiceCard> {
           width: cardWidth,
           height: cardHeight,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(18),
             border: Border.all(
-              color: const Color(0xFFFDE68A).withValues(alpha: 0.6),
+              color: Colors.white.withValues(alpha: 0.35),
               width: 1.2,
             ),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFF0284C7).withValues(alpha: 0.18),
-                blurRadius: 12,
-                offset: const Offset(0, 4),
+                color: Colors.blue.withValues(alpha: 0.35),
+                blurRadius: 16,
+                spreadRadius: 1,
+                offset: const Offset(0, 6),
               ),
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.15),
-                blurRadius: 6,
+                color: const Color(0xFF0284C7).withValues(alpha: 0.25),
+                blurRadius: 8,
                 offset: const Offset(0, 2),
               ),
             ],
           ),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(18),
             child: Stack(
               children: [
-                // 1. Golden Tools Image covering the card (API Image with Asset Fallback only on Error)
+                // 1. Service Background Image (Covering the entire card)
                 Positioned.fill(
-                  child: customGoldenImage.isNotEmpty
+                  child: serviceImageUrl.isNotEmpty
                       ? CachedNetworkImage(
-                          imageUrl: customGoldenImage,
+                          imageUrl: serviceImageUrl,
+                          cacheKey: serviceImageUrl,
                           fit: BoxFit.cover,
+                          width: double.infinity,
+                          height: double.infinity,
+                          memCacheWidth: 600,
+                          memCacheHeight: 400,
+                          fadeInDuration: const Duration(milliseconds: 150),
+                          fadeOutDuration: const Duration(milliseconds: 150),
+                          useOldImageOnUrlChange: true,
                           placeholder: (_, __) => Shimmer.fromColors(
-                            baseColor: const Color(0xFF1E293B),
-                            highlightColor: const Color(0xFF334155),
-                            child: Container(
-                              color: const Color(0xFF0F172A),
+                            baseColor: const Color(0xFF0F172A),
+                            highlightColor: const Color(0xFF1E293B),
+                            child: Container(color: const Color(0xFF0F172A)),
+                          ),
+                          errorWidget: (_, __, ___) => Container(
+                            decoration: const BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topRight,
+                                end: Alignment.bottomLeft,
+                                colors: [Colors.blue, Color(0xFF0284C7)],
+                              ),
+                            ),
+                            child: const Center(
+                              child: Icon(
+                                Icons.handyman_rounded,
+                                color: Colors.white38,
+                                size: 36,
+                              ),
                             ),
                           ),
-                          errorWidget: (_, __, ___) => Image.asset(
-                            defaultBgImage,
-                            fit: BoxFit.cover,
-                          ),
                         )
-                      : Image.asset(
-                          defaultBgImage,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => Container(
-                            color: const Color(0xFF0F172A),
+                      : Container(
+                          decoration: const BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topRight,
+                              end: Alignment.bottomLeft,
+                              colors: [Colors.blue, Color(0xFF0284C7)],
+                            ),
+                          ),
+                          child: const Center(
+                            child: Icon(
+                              Icons.handyman_rounded,
+                              color: Colors.white38,
+                              size: 36,
+                            ),
                           ),
                         ),
                 ),
 
-                // 2. Home Header Blue Gradient Overlay
+                // 2. Header-Matching Blue Gradient Overlay (Emphasized on the right, clear on the left)
                 Positioned.fill(
                   child: Container(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
-                        begin: Alignment.topRight,
-                        end: Alignment.bottomLeft,
+                        begin: Alignment.centerLeft,
+                        end: Alignment.centerRight,
                         colors: [
-                          Colors.blue.withValues(alpha: 0.88),
-                          const Color(0xFF0369A1).withValues(alpha: 0.72),
-                          const Color(0xFFFDE68A).withValues(alpha: 0.55),
+                          Colors.transparent,
+                          Colors.blue.withValues(alpha: 0.12),
+                          const Color(0xFF0284C7).withValues(alpha: 0.45),
+                          const Color(0xFF0369A1).withValues(alpha: 0.78),
                         ],
-                        stops: const [0.0, 0.50, 1.0],
+                        stops: const [0.0, 0.28, 0.65, 1.0],
                       ),
                     ),
                   ),
                 ),
 
-                // 3. Card Content
+                // 3. Top Layer: Badges, Title & Content
                 Padding(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 12,
+                    horizontal: 12,
+                    vertical: 10,
                   ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      // Service Image Container
-                      Container(
-                        width: 62,
-                        height: 62,
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: const Color(0xFFFEF08A),
-                            width: 1.4,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.25),
-                              blurRadius: 8,
-                              offset: const Offset(0, 3),
+                      // Top Row: Featured Badge + Arrow Button
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          // "خدمة مميزة" Pill Badge
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
                             ),
-                          ],
-                        ),
-                        child: CachedNetworkImage(
-                          imageUrl:
-                              'https://www.salhly.lareenmedco.com/storage/${widget.service.image}',
-                          fit: BoxFit.contain,
-                          placeholder: (_, __) => Shimmer.fromColors(
-                            baseColor: Colors.grey.shade200,
-                            highlightColor: Colors.grey.shade100,
-                            child: Container(color: Colors.white),
-                          ),
-                          errorWidget: (_, __, ___) => Icon(
-                            Icons.home_repair_service_rounded,
-                            color: AppColors.four,
-                            size: 26,
-                          ),
-                        ),
-                      ),
-
-                      const SizedBox(width: 14),
-
-                      // Title and Info
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              widget.service.title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.cairo(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w900,
-                                color: Colors.white,
-                                height: 1.2,
-                                shadows: [
-                                  Shadow(
-                                    color: Colors.black.withValues(alpha: 0.4),
-                                    blurRadius: 4,
-                                    offset: const Offset(0, 1),
-                                  ),
-                                ],
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.20),
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.45),
+                                width: 0.9,
                               ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: const Color(
+                                    0xFF0284C7,
+                                  ).withValues(alpha: 0.3),
+                                  blurRadius: 6,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
                             ),
-
-                            const SizedBox(height: 5),
-
-                            Row(
+                            child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 const Icon(
-                                  Icons.verified_rounded,
+                                  Icons.auto_awesome_rounded,
+                                  color: Color(0xFFFDE047),
                                   size: 12,
-                                  color: Color(0xFF7DD3FC),
                                 ),
                                 const SizedBox(width: 4),
-                                Flexible(
-                                  child: Text(
-                                    goldenTagTitle,
-                                    style: GoogleFonts.cairo(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w700,
-                                      color: const Color(0xFFE0F2FE),
-                                      height: 1.1,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
+                                Text(
+                                  'مميزة',
+                                  style: GoogleFonts.cairo(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: Colors.white,
+                                    height: 1.1,
                                   ),
                                 ),
                               ],
                             ),
-                          ],
+                          ),
+
+                          // Quick Action Glass Pill
+                          Container(
+                            padding: const EdgeInsets.all(5),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: Colors.white.withValues(alpha: 0.25),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.45),
+                                width: 0.8,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: const Color(
+                                    0xFF0369A1,
+                                  ).withValues(alpha: 0.35),
+                                  blurRadius: 4,
+                                  offset: const Offset(0, 1.5),
+                                ),
+                              ],
+                            ),
+                            child: const Icon(
+                              Icons.arrow_outward_rounded,
+                              size: 13,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      // Bottom Area: Prominent Title
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 2.0),
+                        child: Text(
+                          widget.service.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.cairo(
+                            fontSize: 16.0,
+                            fontWeight: FontWeight.w900,
+                            color: Colors.white,
+                            height: 1.2,
+                            shadows: [
+                              Shadow(
+                                color: const Color(0xFF075985).withValues(alpha: 0.90),
+                                blurRadius: 6,
+                                offset: const Offset(0, 1.5),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ],
@@ -243,4 +269,3 @@ class _GoldenServiceCardState extends State<GoldenServiceCard> {
     );
   }
 }
-

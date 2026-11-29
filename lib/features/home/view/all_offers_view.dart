@@ -19,11 +19,13 @@ enum OfferFilterType { all, available, sold }
 class AllOffersView extends StatefulWidget {
   final String title;
   final bool useExchangeOffers;
+  final bool isFromNav;
 
   const AllOffersView({
     super.key,
     required this.title,
     required this.useExchangeOffers,
+    this.isFromNav = false,
   });
 
   @override
@@ -102,81 +104,48 @@ class _AllOffersViewState extends State<AllOffersView> {
 
         final canPop = Navigator.of(context).canPop();
 
-        return Scaffold(
-          backgroundColor: const Color(0xFFF4F7FB),
-          body: RefreshIndicator(
-            color: Colors.blue,
-            backgroundColor: Colors.white,
-            edgeOffset: 120,
-            onRefresh: () => _loadOffers(force: true),
-            child: CustomScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              slivers: [
-                // 1. Creative Modern SliverAppBar matching Sell & Exchange Header with Curved Bottom
-                SliverAppBar(
-                  pinned: true,
-                  floating: false,
-                  elevation: 4,
-                  shadowColor: Colors.blue.withOpacity(0.25),
-                  backgroundColor: Colors.blue,
-                  surfaceTintColor: Colors.transparent,
-                  shape: const RoundedRectangleBorder(
-                    borderRadius: BorderRadius.vertical(
-                      bottom: Radius.circular(24),
+        return PopScope(
+          canPop: !widget.isFromNav,
+          child: Scaffold(
+            backgroundColor: const Color(0xFFF4F7FB),
+            body: RefreshIndicator(
+              color: Colors.blue,
+              backgroundColor: Colors.white,
+              edgeOffset: 120,
+              onRefresh: () => _loadOffers(force: true),
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  // 1. Sleek, Compact Blue SliverAppBar
+                  SliverAppBar(
+                    pinned: true,
+                    floating: false,
+                    elevation: 0,
+                    shadowColor: Colors.transparent,
+                    backgroundColor: Colors.blue,
+                    surfaceTintColor: Colors.transparent,
+                    automaticallyImplyLeading: false,
+                    centerTitle: true,
+                    title: Text(
+                      widget.title,
+                      style: GoogleFonts.cairo(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 17,
+                      ),
                     ),
-                  ),
-                  centerTitle: true,
-                  title: Text(
-                    widget.title,
-                    style: GoogleFonts.cairo(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 17,
-                    ),
-                  ),
-                  leadingWidth: 70,
-                  leading: canPop
-                      ? Padding(
-                          padding: const EdgeInsets.all(8.0),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(12),
-                            child: BackdropFilter(
-                              filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withOpacity(0.18),
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(
-                                    color: Colors.white.withOpacity(0.3),
-                                  ),
-                                ),
-                                child: IconButton(
-                                  icon: const Icon(
-                                    Icons.arrow_back_ios_new_rounded,
-                                    color: Colors.white,
-                                    size: 18,
-                                  ),
-                                  onPressed: () => Navigator.of(context).pop(),
-                                ),
-                              ),
+                    leading: (!widget.isFromNav && canPop)
+                        ? IconButton(
+                            icon: const Icon(
+                              Icons.arrow_back_ios_new_rounded,
+                              color: Colors.white,
+                              size: 20,
                             ),
-                          ),
-                        )
-                      : Padding(
-                          padding: const EdgeInsets.only(right: 12.0),
-                          child: GestureDetector(
-                            onTap: () => Get.to(() => const AboutContactView()),
-                            child: Center(
-                              child: SizedBox(
-                                height: 38,
-                                width: 38,
-                                child: AnimatedLogo(assetPath: ImgAsset.whiteLogo),
-                              ),
-                            ),
-                          ),
-                        ),
-                  actions: const [],
-                ),
+                            onPressed: () => Navigator.of(context).pop(),
+                          )
+                        : null,
+                    actions: const [],
+                  ),
 
                 // 2. Search & Filter Bar Section below Header
                 SliverToBoxAdapter(
@@ -335,9 +304,10 @@ class _AllOffersViewState extends State<AllOffersView> {
               ],
             ),
           ),
-        );
-      },
-    );
+        ),
+      );
+    },
+  );
   }
 
   Widget _buildFilterChip({
@@ -582,8 +552,8 @@ class _GeniusVibrantOfferCard extends StatelessWidget {
                     ),
                   ),
 
-                  // Floating Sold Badge (ONLY if isSold == true)
-                  if (offer.isSold)
+                  // Floating Status Badge (isSold -> تم البيع, isOffer -> عرض, isUsed -> مستعمل)
+                  if (offer.isSold || offer.isOffer || offer.isUsed)
                     Positioned(
                       top: 6,
                       right: 6,
@@ -597,7 +567,11 @@ class _GeniusVibrantOfferCard extends StatelessWidget {
                               vertical: 2.5,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFDC2626).withOpacity(0.9),
+                              color: offer.isSold
+                                  ? const Color(0xFFDC2626).withOpacity(0.9)
+                                  : offer.isOffer
+                                      ? const Color(0xFFEA580C).withOpacity(0.9)
+                                      : const Color(0xFF0284C7).withOpacity(0.9),
                               borderRadius: BorderRadius.circular(6),
                               boxShadow: [
                                 BoxShadow(
@@ -609,14 +583,22 @@ class _GeniusVibrantOfferCard extends StatelessWidget {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(
-                                  Icons.local_offer_rounded,
+                                Icon(
+                                  offer.isSold
+                                      ? Icons.cancel_rounded
+                                      : offer.isOffer
+                                          ? Icons.local_fire_department_rounded
+                                          : Icons.recycling_rounded,
                                   color: Colors.white,
                                   size: 10,
                                 ),
                                 const SizedBox(width: 2.5),
                                 Text(
-                                  'عرض',
+                                  offer.isSold
+                                      ? 'تم البيع'
+                                      : offer.isOffer
+                                          ? 'عرض'
+                                          : 'مستعمل',
                                   style: GoogleFonts.cairo(
                                     color: Colors.white,
                                     fontWeight: FontWeight.w700,

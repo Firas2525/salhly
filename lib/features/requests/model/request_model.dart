@@ -76,9 +76,7 @@ class RequestFile {
     );
   }
 
-  // helper to get full remote URL for the file
   String get fullUrl {
-    // AppApi.baseUrl = https://www.salhly.lareenmedco.com/api
     final base = AppApi.baseUrl.replaceFirst('/api', '');
     return '$base/storage/$filePath';
   }
@@ -161,6 +159,10 @@ class RequestModel {
   final DateTime? approvedAt;
   final DateTime? rejectedAt;
   final DateTime? completedAt;
+  final int? couponId;
+  final String? couponCode;
+  final dynamic couponAmount;
+  final String? couponType;
 
   RequestModel({
     required this.id,
@@ -185,9 +187,27 @@ class RequestModel {
     this.approvedAt,
     this.rejectedAt,
     this.completedAt,
+    this.couponId,
+    this.couponCode,
+    this.couponAmount,
+    this.couponType,
   });
 
   bool get isPaymentProcessed => paymentProcessed == 1;
+
+  bool get hasCoupon =>
+      (couponCode != null && couponCode!.isNotEmpty) ||
+      (couponAmount != null && couponAmount.toString().isNotEmpty && couponAmount.toString() != '0');
+
+  String? get couponDiscountDisplay {
+    if (couponAmount == null) return null;
+    final amtStr = couponAmount.toString();
+    if (amtStr.isEmpty || amtStr == '0') return null;
+    if (couponType == 'percent' || couponType == 'percentage') {
+      return '$amtStr%';
+    }
+    return '$amtStr ل.س';
+  }
 
   factory RequestModel.fromJson(Map<String, dynamic> json) {
     String? reportDescription;
@@ -267,6 +287,10 @@ class RequestModel {
       approvedAt: json['approved_at'] != null ? DateTime.tryParse(json['approved_at'].toString()) : null,
       rejectedAt: json['rejected_at'] != null ? DateTime.tryParse(json['rejected_at'].toString()) : null,
       completedAt: json['completed_at'] != null ? DateTime.tryParse(json['completed_at'].toString()) : null,
+      couponId: json['coupon_id'] is int ? json['coupon_id'] : int.tryParse(json['coupon_id']?.toString() ?? ''),
+      couponCode: json['coupon_code']?.toString(),
+      couponAmount: json['coupon_amount'],
+      couponType: json['coupon_type']?.toString(),
     );
   }
 
@@ -317,4 +341,3 @@ class RequestModel {
     return null;
   }
 }
-

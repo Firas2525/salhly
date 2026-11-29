@@ -20,15 +20,10 @@ class CreateWorkerMaintenanceView extends StatelessWidget {
           backgroundColor: const Color(0xFFF8FAFC),
           appBar: AppBar(
             centerTitle: true,
-            elevation: 4,
-            shadowColor: Colors.blue.withValues(alpha: 0.25),
+            elevation: 0,
+            shadowColor: Colors.transparent,
             backgroundColor: Colors.blue,
             surfaceTintColor: Colors.transparent,
-            shape: const RoundedRectangleBorder(
-              borderRadius: BorderRadius.vertical(
-                bottom: Radius.circular(24),
-              ),
-            ),
             title: Text(
               'تسجيل طلب صيانة خارجي',
               style: GoogleFonts.cairo(
@@ -37,32 +32,13 @@ class CreateWorkerMaintenanceView extends StatelessWidget {
                 fontSize: 17,
               ),
             ),
-            leadingWidth: 70,
-            leading: Padding(
-              padding: const EdgeInsets.all(8.0),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.18),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.3),
-                      ),
-                    ),
-                    child: IconButton(
-                      icon: const Icon(
-                        Icons.arrow_back_ios_new_rounded,
-                        color: Colors.white,
-                        size: 18,
-                      ),
-                      onPressed: () => Navigator.of(context).pop(),
-                    ),
-                  ),
-                ),
+            leading: IconButton(
+              icon: const Icon(
+                Icons.arrow_back_ios_new_rounded,
+                color: Colors.white,
+                size: 20,
               ),
+              onPressed: () => Navigator.of(context).pop(),
             ),
           ),
           body: Stack(
@@ -125,7 +101,9 @@ class CreateWorkerMaintenanceView extends StatelessWidget {
                           const CircularProgressIndicator(color: Colors.blue),
                           const SizedBox(height: 16),
                           Text(
-                            'جارٍ تسجيل الطلب وإرسال التقرير...',
+                            ctrl.hasReportData
+                                ? 'جارٍ تسجيل الطلب وإرسال التقرير...'
+                                : 'جارٍ تسجيل طلب الصيانة...',
                             style: GoogleFonts.cairo(
                               fontSize: 13.5,
                               fontWeight: FontWeight.bold,
@@ -728,15 +706,47 @@ class CreateWorkerMaintenanceView extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Text(
-                'تقرير الإنجاز والتحصيل',
-                style: GoogleFonts.cairo(
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.bold,
-                  color: const Color(0xFF0F172A),
+              Expanded(
+                child: Row(
+                  children: [
+                    Text(
+                      'تقرير الإنجاز والتحصيل',
+                      style: GoogleFonts.cairo(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.bold,
+                        color: const Color(0xFF0F172A),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF1F5F9),
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                      ),
+                      child: Text(
+                        'اختياري',
+                        style: GoogleFonts.cairo(
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          color: const Color(0xFF64748B),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'يمكنك ترك هذا القسم فارغاً لتسجيل الطلب كـ (موافق عليه)، أو تعبئته لإنهاء الطلب مباشرة.',
+            style: GoogleFonts.cairo(
+              fontSize: 11.5,
+              color: const Color(0xFF64748B),
+              height: 1.4,
+            ),
           ),
           const SizedBox(height: 14),
 
@@ -749,7 +759,7 @@ class CreateWorkerMaintenanceView extends StatelessWidget {
                 flex: 3,
                 child: _buildTextField(
                   controller: ctrl.amountPaidController,
-                  label: 'المبلغ المقبوض (ل.س) *',
+                  label: 'المبلغ المقبوض (ل.س)',
                   hint: 'مثال: 50000',
                   icon: Icons.payments_rounded,
                   keyboardType: TextInputType.number,
@@ -762,9 +772,9 @@ class CreateWorkerMaintenanceView extends StatelessWidget {
                 flex: 2,
                 child: _buildTextField(
                   controller: ctrl.repairPercentageController,
-                  label: 'نسبة صلحلي (%) *',
-                  hint: 'مثال: 10',
-                  icon: Icons.percent_rounded,
+                  label: 'صافي ربح صلحلي',
+                  hint: 'ادخل قيمة صافي ربح صلحلي',
+                  icon: Icons.account_balance_wallet_outlined,
                   keyboardType: TextInputType.number,
                   iconColor: const Color(0xFF16A34A),
                 ),
@@ -776,7 +786,7 @@ class CreateWorkerMaintenanceView extends StatelessWidget {
           // Report Description
           _buildTextField(
             controller: ctrl.reportDescriptionController,
-            label: 'تقرير الصيانة والإجراءات المنفذة *',
+            label: 'تقرير الصيانة والإجراءات المنفذة',
             hint: 'اكتب ما تم إصلاحه، القطع المستبدلة، والملاحظات...',
             icon: Icons.task_alt_rounded,
             maxLines: 3,
@@ -878,7 +888,11 @@ class CreateWorkerMaintenanceView extends StatelessWidget {
               )
             : const Icon(Icons.check_circle_rounded, size: 20),
         label: Text(
-          ctrl.isLoading ? 'جارٍ تسجيل الطلب...' : 'تأكيد وحفظ الطلب الخارجي',
+          ctrl.isLoading
+              ? 'جارٍ تسجيل الطلب...'
+              : (ctrl.hasReportData
+                  ? 'تسجيل الطلب وإنهاء التقرير'
+                  : 'تسجيل الطلب (موافق عليه)'),
           style: GoogleFonts.cairo(
             fontSize: 14.5,
             fontWeight: FontWeight.bold,
@@ -1266,10 +1280,10 @@ class CreateWorkerMaintenanceView extends StatelessWidget {
                                         child: Row(
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
-                                            const Icon(Icons.star_rounded, size: 12, color: Color(0xFFD97706)),
+                                            const Icon(Icons.auto_awesome_rounded, size: 12, color: Color(0xFFD97706)),
                                             const SizedBox(width: 2),
                                             Text(
-                                              'ذهبية',
+                                              'مميزة',
                                               style: GoogleFonts.cairo(
                                                 fontSize: 10.5,
                                                 fontWeight: FontWeight.bold,

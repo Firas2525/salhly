@@ -358,6 +358,11 @@ class _SellPieceViewState extends State<SellPieceView> {
       var response = await request.send();
       var responseData = await response.stream.bytesToString();
 
+      print("\n================== Response [Create Sell Piece Order] ==================");
+      print("Status Code: ${response.statusCode}");
+      print("Response Body:\n$responseData");
+      print("========================================================================\n");
+
       dynamic data;
       try {
         data = jsonDecode(responseData);
@@ -705,7 +710,7 @@ class _SellPieceViewState extends State<SellPieceView> {
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Text(
-                                '🇸🇾 ليرة سورية (SYP)',
+                                'ليرة سورية (SYP)',
                                 style: GoogleFonts.cairo(
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.bold,
@@ -750,7 +755,7 @@ class _SellPieceViewState extends State<SellPieceView> {
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Text(
-                                '💵 دولار أمريكي (USD)',
+                                'دولار أمريكي (USD)',
                                 style: GoogleFonts.cairo(
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.bold,
@@ -775,11 +780,11 @@ class _SellPieceViewState extends State<SellPieceView> {
           _buildInputField(
             controller: _priceController,
             label: _selectedCurrency == 'USD'
-                ? 'السعر المتوقع (بالدولار الأمريكي \$)'
+                ? 'السعر المتوقع (بالدولار الأمريكي)'
                 : 'السعر المتوقع (بالليرة السورية)',
             hint: _selectedCurrency == 'USD'
-                ? 'أدخل السعر المطلوب بالدولار (مثال: 100)'
-                : 'أدخل السعر المطلوب بالليرة (مثال: 1500000)',
+                ? 'أدخل السعر المطلوب بالدولار'
+                : 'أدخل السعر المطلوب بالليرة',
             icon: Icons.payments_outlined,
             keyboardType: TextInputType.number,
             primaryColor: primaryColor,

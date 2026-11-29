@@ -154,11 +154,15 @@ class _OrderDetailWorkerViewState extends State<OrderDetailWorkerView> {
       return;
     }
     if (percentage.isEmpty) {
-      showAppSnackbar('تنبيه', 'يرجى إدخال نسبة صلحلي', isError: true);
+      showAppSnackbar('تنبيه', 'يرجى إدخال قيمة صافي ربح صلحلي', isError: true);
       return;
     }
     if (report.isEmpty) {
-      showAppSnackbar('تنبيه', 'يرجى كتابة تقرير الصيانة والملاحظات', isError: true);
+      showAppSnackbar(
+        'تنبيه',
+        'يرجى كتابة تقرير الصيانة والملاحظات',
+        isError: true,
+      );
       return;
     }
 
@@ -187,8 +191,10 @@ class _OrderDetailWorkerViewState extends State<OrderDetailWorkerView> {
   Widget build(BuildContext context) {
     final order = widget.order;
     final statusLower = order.status.toLowerCase();
-    final isApproved = statusLower.contains('approved') || statusLower.contains('موافق');
-    final isCompleted = statusLower.contains('completed') || statusLower.contains('مكتمل');
+    final isApproved =
+        statusLower.contains('approved') || statusLower.contains('موافق');
+    final isCompleted =
+        statusLower.contains('completed') || statusLower.contains('مكتمل');
     final images = order.files?.where((f) => f.isImage).toList() ?? [];
     final audios = order.files?.where((f) => f.isAudio).toList() ?? [];
 
@@ -196,15 +202,10 @@ class _OrderDetailWorkerViewState extends State<OrderDetailWorkerView> {
       backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
         centerTitle: true,
-        elevation: 4,
-        shadowColor: Colors.blue.withOpacity(0.25),
+        elevation: 0,
+        shadowColor: Colors.transparent,
         backgroundColor: Colors.blue,
         surfaceTintColor: Colors.transparent,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(
-            bottom: Radius.circular(24),
-          ),
-        ),
         title: Text(
           'تفاصيل طلب الصيانة',
           style: GoogleFonts.cairo(
@@ -213,32 +214,13 @@ class _OrderDetailWorkerViewState extends State<OrderDetailWorkerView> {
             fontSize: 17,
           ),
         ),
-        leadingWidth: 70,
-        leading: Padding(
-          padding: const EdgeInsets.all(8.0),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.18),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: Colors.white.withOpacity(0.3),
-                  ),
-                ),
-                child: IconButton(
-                  icon: const Icon(
-                    Icons.arrow_back_ios_new_rounded,
-                    color: Colors.white,
-                    size: 18,
-                  ),
-                  onPressed: () => Navigator.of(context).pop(),
-                ),
-              ),
-            ),
+        leading: IconButton(
+          icon: const Icon(
+            Icons.arrow_back_ios_new_rounded,
+            color: Colors.white,
+            size: 20,
           ),
+          onPressed: () => Navigator.of(context).pop(),
         ),
       ),
       body: SingleChildScrollView(
@@ -279,8 +261,14 @@ class _OrderDetailWorkerViewState extends State<OrderDetailWorkerView> {
 
   // 1. Order Overview Card
   Widget _buildOrderOverviewCard(MaintenanceOrderModel order) {
-    final statusColor = _getStatusColor(order.status, isPaymentProcessed: order.isPaymentProcessed);
-    final statusText = _getStatusText(order.status, isPaymentProcessed: order.isPaymentProcessed);
+    final statusColor = _getStatusColor(
+      order.status,
+      isPaymentProcessed: order.isPaymentProcessed,
+    );
+    final statusText = _getStatusText(
+      order.status,
+      isPaymentProcessed: order.isPaymentProcessed,
+    );
 
     return Container(
       width: double.infinity,
@@ -303,7 +291,9 @@ class _OrderDetailWorkerViewState extends State<OrderDetailWorkerView> {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
               color: Colors.blue.withOpacity(0.06),
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(18),
+              ),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -311,7 +301,10 @@ class _OrderDetailWorkerViewState extends State<OrderDetailWorkerView> {
                 Row(
                   children: [
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
                         color: Colors.blue,
                         borderRadius: BorderRadius.circular(8),
@@ -338,7 +331,10 @@ class _OrderDetailWorkerViewState extends State<OrderDetailWorkerView> {
                 ),
                 // Status Badge
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: statusColor.withOpacity(0.12),
                     borderRadius: BorderRadius.circular(12),
@@ -451,6 +447,107 @@ class _OrderDetailWorkerViewState extends State<OrderDetailWorkerView> {
                     ],
                   ),
                 ],
+
+                // Coupon & Discount Highlight
+                if (order.hasCoupon) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [
+                          const Color(0xFFECFDF5),
+                          const Color(0xFFD1FAE5).withOpacity(0.6),
+                        ],
+                        begin: Alignment.topRight,
+                        end: Alignment.bottomLeft,
+                      ),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: const Color(0xFF10B981).withOpacity(0.35),
+                        width: 1.2,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(7),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF059669),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: const Icon(
+                            Icons.confirmation_number_rounded,
+                            color: Colors.white,
+                            size: 18,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'كوبون خصم مطبق على الطلب',
+                                style: GoogleFonts.cairo(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: const Color(0xFF065F46),
+                                ),
+                              ),
+                              Row(
+                                children: [
+                                  if (order.couponCode != null &&
+                                      order.couponCode!.isNotEmpty) ...[
+                                    Text(
+                                      'كود: ',
+                                      style: GoogleFonts.cairo(
+                                        fontSize: 11,
+                                        color: const Color(0xFF047857),
+                                      ),
+                                    ),
+                                    Text(
+                                      order.couponCode!,
+                                      style: GoogleFonts.cairo(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w800,
+                                        color: const Color(0xFF065F46),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                  ],
+                                  if (order.couponDiscountDisplay != null)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 7,
+                                        vertical: 1.5,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFF059669),
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: Text(
+                                        'خصم ${order.couponDiscountDisplay}',
+                                        style: GoogleFonts.cairo(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -520,7 +617,9 @@ class _OrderDetailWorkerViewState extends State<OrderDetailWorkerView> {
           _buildInfoRow(
             icon: Icons.phone_android_rounded,
             label: 'رقم الهاتف',
-            value: order.phoneNumber.isNotEmpty ? order.phoneNumber : 'غير متوفر',
+            value: order.phoneNumber.isNotEmpty
+                ? order.phoneNumber
+                : 'غير متوفر',
           ),
 
           if (order.address.isNotEmpty) ...[
@@ -606,7 +705,7 @@ class _OrderDetailWorkerViewState extends State<OrderDetailWorkerView> {
       timelineItems.add({
         'title': 'قيد الانتظار',
         'date': order.pendingAt,
-        'color': const Color(0xFFD97706),
+        'color': const Color(0xFF4B6CF7),
       });
     }
 
@@ -796,7 +895,7 @@ class _OrderDetailWorkerViewState extends State<OrderDetailWorkerView> {
                 ),
                 child: const Icon(
                   Icons.assignment_rounded,
-                  color: Color(0xFFD97706),
+                  color: Color(0xFF2D5F7A),
                   size: 20,
                 ),
               ),
@@ -847,10 +946,12 @@ class _OrderDetailWorkerViewState extends State<OrderDetailWorkerView> {
               ),
             ),
             const SizedBox(height: 8),
-            ...audios.map((a) => Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: _AudioPlayerCard(audioUrl: a.fullUrl),
-                )),
+            ...audios.map(
+              (a) => Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: _AudioPlayerCard(audioUrl: a.fullUrl),
+              ),
+            ),
           ],
 
           // Attached Images Gallery
@@ -974,6 +1075,57 @@ class _OrderDetailWorkerViewState extends State<OrderDetailWorkerView> {
 
           const SizedBox(height: 18),
 
+          // Alert banner if order has coupon
+          if (widget.order.hasCoupon) ...[
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFECFDF5),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: const Color(0xFF10B981).withOpacity(0.4),
+                  width: 1.2,
+                ),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(
+                    Icons.confirmation_number_rounded,
+                    color: Color(0xFF059669),
+                    size: 20,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'تنبيه: هذا الطلب يتضمن كوبون خصم للعميل',
+                          style: GoogleFonts.cairo(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.bold,
+                            color: const Color(0xFF065F46),
+                          ),
+                        ),
+                        Text(
+                          'نسبة الخصم: ${widget.order.couponDiscountDisplay ?? "مطبق"}${widget.order.couponCode != null && widget.order.couponCode!.isNotEmpty ? " (كود: ${widget.order.couponCode})" : ""}، يرجى مراعاة ذلك عند احتساب المبلغ المدفوع من العميل.',
+                          style: GoogleFonts.cairo(
+                            fontSize: 11.5,
+                            color: const Color(0xFF047857),
+                            height: 1.4,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+          ],
+
           // 1. Amount Paid Input
           Text(
             'المبلغ المدفوع من العميل:',
@@ -994,11 +1146,21 @@ class _OrderDetailWorkerViewState extends State<OrderDetailWorkerView> {
             ),
             decoration: InputDecoration(
               hintText: 'أدخل المبلغ الإجمالي (مثال: 50000)',
-              hintStyle: GoogleFonts.cairo(fontSize: 12, color: const Color(0xFF94A3B8)),
-              prefixIcon: const Icon(Icons.payments_outlined, color: Colors.blue, size: 20),
+              hintStyle: GoogleFonts.cairo(
+                fontSize: 12,
+                color: const Color(0xFF94A3B8),
+              ),
+              prefixIcon: const Icon(
+                Icons.payments_outlined,
+                color: Colors.blue,
+                size: 20,
+              ),
               filled: true,
               fillColor: const Color(0xFFF8FAFC),
-              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 14,
+                vertical: 12,
+              ),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
                 borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
@@ -1018,7 +1180,7 @@ class _OrderDetailWorkerViewState extends State<OrderDetailWorkerView> {
 
           // 2. Repair Percentage Input (New Parameter)
           Text(
-            'نسبة صلحلي (%):',
+            'صافي ربح صلحلي:',
             style: GoogleFonts.cairo(
               fontSize: 13,
               fontWeight: FontWeight.bold,
@@ -1035,12 +1197,22 @@ class _OrderDetailWorkerViewState extends State<OrderDetailWorkerView> {
               color: const Color(0xFF0F172A),
             ),
             decoration: InputDecoration(
-              hintText: 'أدخل نسبة صلحلي المئوية (مثال: 10)',
-              hintStyle: GoogleFonts.cairo(fontSize: 12, color: const Color(0xFF94A3B8)),
-              prefixIcon: const Icon(Icons.percent_rounded, color: Color(0xFF10B981), size: 20),
+              hintText: 'ادخل قيمة صافي ربح صلحلي',
+              hintStyle: GoogleFonts.cairo(
+                fontSize: 12,
+                color: const Color(0xFF94A3B8),
+              ),
+              prefixIcon: const Icon(
+                Icons.account_balance_wallet_outlined,
+                color: Color(0xFF10B981),
+                size: 20,
+              ),
               filled: true,
               fillColor: const Color(0xFFF8FAFC),
-              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 14,
+                vertical: 12,
+              ),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
                 borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
@@ -1051,7 +1223,10 @@ class _OrderDetailWorkerViewState extends State<OrderDetailWorkerView> {
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: Color(0xFF10B981), width: 1.5),
+                borderSide: const BorderSide(
+                  color: Color(0xFF10B981),
+                  width: 1.5,
+                ),
               ),
             ),
           ),
@@ -1072,10 +1247,17 @@ class _OrderDetailWorkerViewState extends State<OrderDetailWorkerView> {
             controller: reportController,
             maxLines: 4,
             minLines: 3,
-            style: GoogleFonts.cairo(fontSize: 13, color: const Color(0xFF0F172A)),
+            style: GoogleFonts.cairo(
+              fontSize: 13,
+              color: const Color(0xFF0F172A),
+            ),
             decoration: InputDecoration(
-              hintText: 'اكتب تفاصيل ما تم إصلاحه والقطع المستبدلة والملاحظات...',
-              hintStyle: GoogleFonts.cairo(fontSize: 12, color: const Color(0xFF94A3B8)),
+              hintText:
+                  'اكتب تفاصيل ما تم إصلاحه والقطع المستبدلة والملاحظات...',
+              hintStyle: GoogleFonts.cairo(
+                fontSize: 12,
+                color: const Color(0xFF94A3B8),
+              ),
               filled: true,
               fillColor: const Color(0xFFF8FAFC),
               contentPadding: const EdgeInsets.all(14),
@@ -1089,7 +1271,10 @@ class _OrderDetailWorkerViewState extends State<OrderDetailWorkerView> {
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: Color(0xFF16A34A), width: 1.5),
+                borderSide: const BorderSide(
+                  color: Color(0xFF16A34A),
+                  width: 1.5,
+                ),
               ),
             ),
           ),
@@ -1113,7 +1298,10 @@ class _OrderDetailWorkerViewState extends State<OrderDetailWorkerView> {
                 icon: const Icon(Icons.add_photo_alternate_rounded, size: 18),
                 label: Text(
                   'إضافة صور',
-                  style: GoogleFonts.cairo(fontSize: 12, fontWeight: FontWeight.bold),
+                  style: GoogleFonts.cairo(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
             ],
@@ -1187,7 +1375,9 @@ class _OrderDetailWorkerViewState extends State<OrderDetailWorkerView> {
                     )
                   : const Icon(Icons.check_circle_rounded, size: 18),
               label: Text(
-                isCompleting ? 'جارٍ إرسال التقرير...' : 'تأكيد إكمال الطلب وإرسال التقرير',
+                isCompleting
+                    ? 'جارٍ إرسال التقرير...'
+                    : 'تأكيد إكمال الطلب وإرسال التقرير',
                 style: GoogleFonts.cairo(
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
@@ -1318,21 +1508,31 @@ class _OrderDetailWorkerViewState extends State<OrderDetailWorkerView> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: (order.isPaymentProcessed ? const Color(0xFF16A34A) : const Color(0xFFEA580C))
-                      .withValues(alpha: 0.1),
+                  color:
+                      (order.isPaymentProcessed
+                              ? const Color(0xFF16A34A)
+                              : const Color(0xFFEA580C))
+                          .withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(
-                    color: (order.isPaymentProcessed ? const Color(0xFF16A34A) : const Color(0xFFEA580C))
-                        .withValues(alpha: 0.3),
+                    color:
+                        (order.isPaymentProcessed
+                                ? const Color(0xFF16A34A)
+                                : const Color(0xFFEA580C))
+                            .withValues(alpha: 0.3),
                   ),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
-                      order.isPaymentProcessed ? Icons.check_circle_rounded : Icons.pending_actions_rounded,
+                      order.isPaymentProcessed
+                          ? Icons.check_circle_rounded
+                          : Icons.pending_actions_rounded,
                       size: 12,
-                      color: order.isPaymentProcessed ? const Color(0xFF16A34A) : const Color(0xFFEA580C),
+                      color: order.isPaymentProcessed
+                          ? const Color(0xFF16A34A)
+                          : const Color(0xFFEA580C),
                     ),
                     const SizedBox(width: 4),
                     Text(
@@ -1340,7 +1540,9 @@ class _OrderDetailWorkerViewState extends State<OrderDetailWorkerView> {
                       style: GoogleFonts.cairo(
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
-                        color: order.isPaymentProcessed ? const Color(0xFF16A34A) : const Color(0xFFEA580C),
+                        color: order.isPaymentProcessed
+                            ? const Color(0xFF16A34A)
+                            : const Color(0xFFEA580C),
                       ),
                     ),
                   ],
@@ -1360,16 +1562,32 @@ class _OrderDetailWorkerViewState extends State<OrderDetailWorkerView> {
             const SizedBox(height: 10),
           ],
 
-          if (order.repairPercentage != null && order.repairPercentage!.isNotEmpty) ...[
+          if (order.repairPercentage != null &&
+              order.repairPercentage!.isNotEmpty) ...[
             _buildInfoRow(
-              icon: Icons.percent_rounded,
-              label: 'نسبة صلحلي',
-              value: '${order.repairPercentage}%',
+              icon: Icons.account_balance_wallet_outlined,
+              label: 'صافي ربح صلحلي',
+              value: order.repairPercentage!.contains('%')
+                  ? order.repairPercentage!
+                  : '${order.repairPercentage} ل.س',
             ),
             const SizedBox(height: 10),
           ],
 
-          if (order.reportDescription != null && order.reportDescription!.isNotEmpty) ...[
+          if (order.hasCoupon) ...[
+            _buildInfoRow(
+              icon: Icons.confirmation_number_rounded,
+              label: 'كوبون الخصم',
+              value: order.couponDiscountDisplay != null
+                  ? '${(order.couponCode != null && order.couponCode!.isNotEmpty) ? order.couponCode : "كوبون"} (خصم ${order.couponDiscountDisplay})'
+                  : (order.couponCode ?? ''),
+              valueColor: const Color(0xFF059669),
+            ),
+            const SizedBox(height: 10),
+          ],
+
+          if (order.reportDescription != null &&
+              order.reportDescription!.isNotEmpty) ...[
             Text(
               'تقرير الصيانة:',
               style: GoogleFonts.cairo(
@@ -1433,7 +1651,10 @@ class _OrderDetailWorkerViewState extends State<OrderDetailWorkerView> {
                           width: 80,
                           height: 80,
                           color: Colors.grey.shade200,
-                          child: const Icon(Icons.broken_image, color: Colors.grey),
+                          child: const Icon(
+                            Icons.broken_image,
+                            color: Colors.grey,
+                          ),
                         ),
                       ),
                     ),
@@ -1451,6 +1672,7 @@ class _OrderDetailWorkerViewState extends State<OrderDetailWorkerView> {
     required IconData icon,
     required String label,
     required String value,
+    Color? valueColor,
   }) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1471,7 +1693,7 @@ class _OrderDetailWorkerViewState extends State<OrderDetailWorkerView> {
             style: GoogleFonts.cairo(
               fontSize: 13,
               fontWeight: FontWeight.bold,
-              color: const Color(0xFF0F172A),
+              color: valueColor ?? const Color(0xFF0F172A),
             ),
           ),
         ),
@@ -1482,11 +1704,13 @@ class _OrderDetailWorkerViewState extends State<OrderDetailWorkerView> {
   Color _getStatusColor(String status, {bool isPaymentProcessed = false}) {
     final s = status.toLowerCase();
     if (s.contains('pending') || s.contains('قيد')) {
-      return const Color(0xFFD97706);
+      return const Color(0xFF4B6CF7);
     } else if (s.contains('approved') || s.contains('موافق')) {
       return const Color(0xFF2563EB);
     } else if (s.contains('completed') || s.contains('مكتمل')) {
-      return isPaymentProcessed ? const Color(0xFF16A34A) : const Color(0xFFEA580C);
+      return isPaymentProcessed
+          ? const Color(0xFF16A34A)
+          : const Color(0xFFEA580C);
     } else if (s.contains('cancel') || s.contains('ملغ')) {
       return const Color(0xFF64748B);
     }
@@ -1623,8 +1847,12 @@ class _AudioPlayerCardState extends State<_AudioPlayerCard> {
                 SliderTheme(
                   data: SliderTheme.of(context).copyWith(
                     trackHeight: 3,
-                    thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
-                    overlayShape: const RoundSliderOverlayShape(overlayRadius: 10),
+                    thumbShape: const RoundSliderThumbShape(
+                      enabledThumbRadius: 6,
+                    ),
+                    overlayShape: const RoundSliderOverlayShape(
+                      overlayRadius: 10,
+                    ),
                     activeTrackColor: Colors.blue,
                     inactiveTrackColor: const Color(0xFFE2E8F0),
                     thumbColor: Colors.blue,
@@ -1633,7 +1861,8 @@ class _AudioPlayerCardState extends State<_AudioPlayerCard> {
                     value: _position.inSeconds
                         .clamp(0, _duration.inSeconds)
                         .toDouble(),
-                    max: (_duration.inSeconds > 0 ? _duration.inSeconds : 1).toDouble(),
+                    max: (_duration.inSeconds > 0 ? _duration.inSeconds : 1)
+                        .toDouble(),
                     onChanged: (val) async {
                       final newPos = Duration(seconds: val.toInt());
                       await _player.seek(newPos);

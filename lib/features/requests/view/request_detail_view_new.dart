@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:photo_view/photo_view.dart';
 import 'package:photo_view/photo_view_gallery.dart';
-import 'package:salhly/core/utils/phone_utils.dart';
 import 'package:salhly/core/utils/ui_utils.dart';
 import 'package:salhly/features/requests/model/request_model.dart';
 
@@ -40,9 +39,10 @@ class _RequestDetailViewState extends State<RequestDetailView> {
     final audios = r.files.where((f) => f.isAudio).toList();
 
     final statusLower = r.status.toLowerCase();
-    final isCompleted = statusLower.contains('completed') ||
-        statusLower.contains('مكتمل');
-    final isApproved = statusLower.contains('approved') ||
+    final isCompleted =
+        statusLower.contains('completed') || statusLower.contains('مكتمل');
+    final isApproved =
+        statusLower.contains('approved') ||
         statusLower.contains('موافق') ||
         statusLower.contains('قبول');
     final reportDescription = r.reportDescription ?? '';
@@ -119,7 +119,8 @@ class _RequestDetailViewState extends State<RequestDetailView> {
             if (isCompleted &&
                 (reportDescription.isNotEmpty ||
                     reportAmountPaid.isNotEmpty ||
-                    (r.repairPercentage != null && r.repairPercentage!.isNotEmpty) ||
+                    (r.repairPercentage != null &&
+                        r.repairPercentage!.isNotEmpty) ||
                     reportWorkerName.isNotEmpty ||
                     reportFiles.isNotEmpty)) ...[
               _buildCompletionReportCard(
@@ -239,8 +240,14 @@ class _RequestDetailViewState extends State<RequestDetailView> {
 
   // 1. Order Overview Card
   Widget _buildOrderOverviewCard(RequestModel r) {
-    final statusColor = _getStatusColor(r.status, isPaymentProcessed: r.isPaymentProcessed);
-    final statusText = _getStatusText(r.status, isPaymentProcessed: r.isPaymentProcessed);
+    final statusColor = _getStatusColor(
+      r.status,
+      isPaymentProcessed: r.isPaymentProcessed,
+    );
+    final statusText = _getStatusText(
+      r.status,
+      isPaymentProcessed: r.isPaymentProcessed,
+    );
 
     return Container(
       width: double.infinity,
@@ -311,9 +318,7 @@ class _RequestDetailViewState extends State<RequestDetailView> {
                 decoration: BoxDecoration(
                   color: statusColor.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: statusColor.withValues(alpha: 0.3),
-                  ),
+                  border: Border.all(color: statusColor.withValues(alpha: 0.3)),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -359,6 +364,67 @@ class _RequestDetailViewState extends State<RequestDetailView> {
                 ),
             ],
           ),
+          if (r.hasCoupon) ...[
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 9,
+              ),
+              decoration: BoxDecoration(
+                color: const Color(0xFFECFDF5),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: const Color(0xFF10B981).withValues(alpha: 0.35),
+                  width: 1.2,
+                ),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF10B981).withValues(alpha: 0.15),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.confirmation_num_rounded,
+                      color: Color(0xFF059669),
+                      size: 18,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          r.couponDiscountDisplay != null
+                              ? 'تمتع بخصم كوبون بنسبة ${r.couponDiscountDisplay}'
+                              : 'كوبون خصم مفعّل',
+                          style: GoogleFonts.cairo(
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                            color: const Color(0xFF047857),
+                          ),
+                        ),
+                        if (r.couponCode != null && r.couponCode!.isNotEmpty)
+                          Text(
+                            'كود الكوبون: ${r.couponCode}',
+                            style: GoogleFonts.cairo(
+                              fontSize: 11.5,
+                              color: const Color(0xFF059669),
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -400,7 +466,6 @@ class _RequestDetailViewState extends State<RequestDetailView> {
     if (worker == null && workerName == null) return const SizedBox.shrink();
 
     final name = worker?.name ?? workerName ?? '';
-    final phone = worker?.phone;
     final email = worker?.email;
     final imageUrl = worker?.fullImageUrl ?? '';
 
@@ -458,11 +523,7 @@ class _RequestDetailViewState extends State<RequestDetailView> {
                             color: Colors.blue,
                           ),
                         )
-                      : const Icon(
-                          Icons.person,
-                          size: 24,
-                          color: Colors.blue,
-                        ),
+                      : const Icon(Icons.person, size: 24, color: Colors.blue),
                 ),
               ),
               const SizedBox(width: 12),
@@ -491,63 +552,8 @@ class _RequestDetailViewState extends State<RequestDetailView> {
                   ],
                 ),
               ),
-              if (phone != null && phone.isNotEmpty)
-                ElevatedButton.icon(
-                  onPressed: () => dialPhoneNumber(phone),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF16A34A),
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    elevation: 0,
-                  ),
-                  icon: const Icon(Icons.call, size: 14),
-                  label: Text(
-                    'اتصال',
-                    style: GoogleFonts.cairo(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
             ],
           ),
-          if (phone != null && phone.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Divider(color: Colors.grey.shade100, height: 1),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                const Icon(
-                  Icons.phone_outlined,
-                  size: 15,
-                  color: Colors.blue,
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  'رقم هاتف الفني: ',
-                  style: GoogleFonts.cairo(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.grey.shade600,
-                  ),
-                ),
-                Text(
-                  phone,
-                  style: GoogleFonts.cairo(
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                    color: const Color(0xFF0F172A),
-                  ),
-                ),
-              ],
-            ),
-          ],
           if (email != null && email.isNotEmpty) ...[
             const SizedBox(height: 8),
             Row(
@@ -611,11 +617,7 @@ class _RequestDetailViewState extends State<RequestDetailView> {
             ],
           ),
           const SizedBox(height: 12),
-          _detailRow(
-            icon: Icons.person,
-            label: 'الاسم',
-            value: r.fullName,
-          ),
+          _detailRow(icon: Icons.person, label: 'الاسم', value: r.fullName),
           const SizedBox(height: 8),
           _detailRow(
             icon: Icons.phone_outlined,
@@ -683,7 +685,7 @@ class _RequestDetailViewState extends State<RequestDetailView> {
       timelineItems.add({
         'title': 'قيد الانتظار',
         'date': r.pendingAt,
-        'color': const Color(0xFFD97706),
+        'color': const Color(0xFF4B6CF7),
       });
     }
 
@@ -744,11 +746,7 @@ class _RequestDetailViewState extends State<RequestDetailView> {
         children: [
           Row(
             children: [
-              const Icon(
-                Icons.schedule_rounded,
-                color: Colors.blue,
-                size: 20,
-              ),
+              const Icon(Icons.schedule_rounded, color: Colors.blue, size: 20),
               const SizedBox(width: 8),
               Text(
                 'سجل مواعيد وتحديثات الطلب',
@@ -992,11 +990,7 @@ class _RequestDetailViewState extends State<RequestDetailView> {
         children: [
           Row(
             children: [
-              const Icon(
-                Icons.mic_none_rounded,
-                color: Colors.blue,
-                size: 20,
-              ),
+              const Icon(Icons.mic_none_rounded, color: Colors.blue, size: 20),
               const SizedBox(width: 8),
               Text(
                 'التسجيلات الصوتية المرفقة',
@@ -1031,15 +1025,13 @@ class _RequestDetailViewState extends State<RequestDetailView> {
   }) {
     final reportImages = reportFiles.where((f) => f.isImage).toList();
     final reportAudios = reportFiles.where((f) => f.isAudio).toList();
-    final reportBorderColor = isPaymentProcessed ? const Color(0xFF16A34A) : const Color(0xFFEA580C);
+    const reportBorderColor = Color(0xFF16A34A);
 
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: reportBorderColor.withValues(alpha: 0.3),
-        ),
+        border: Border.all(color: reportBorderColor.withValues(alpha: 0.3)),
         boxShadow: [
           BoxShadow(
             color: reportBorderColor.withValues(alpha: 0.04),
@@ -1058,7 +1050,7 @@ class _RequestDetailViewState extends State<RequestDetailView> {
               Expanded(
                 child: Row(
                   children: [
-                    Icon(
+                    const Icon(
                       Icons.check_circle_rounded,
                       color: reportBorderColor,
                       size: 20,
@@ -1074,38 +1066,6 @@ class _RequestDetailViewState extends State<RequestDetailView> {
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                decoration: BoxDecoration(
-                  color: (isPaymentProcessed ? const Color(0xFF16A34A) : const Color(0xFFEA580C))
-                      .withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: (isPaymentProcessed ? const Color(0xFF16A34A) : const Color(0xFFEA580C))
-                        .withValues(alpha: 0.3),
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      isPaymentProcessed ? Icons.check_circle_rounded : Icons.pending_actions_rounded,
-                      size: 13,
-                      color: isPaymentProcessed ? const Color(0xFF16A34A) : const Color(0xFFEA580C),
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      isPaymentProcessed ? 'تم الدفع' : 'لم يتم الدفع',
-                      style: GoogleFonts.cairo(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: isPaymentProcessed ? const Color(0xFF16A34A) : const Color(0xFFEA580C),
                       ),
                     ),
                   ],
@@ -1136,7 +1096,8 @@ class _RequestDetailViewState extends State<RequestDetailView> {
                     ),
                   ),
                 ],
-                if (repairPercentage != null && repairPercentage.isNotEmpty) ...[
+                if (repairPercentage != null &&
+                    repairPercentage.isNotEmpty) ...[
                   Expanded(
                     child: _detailRow(
                       icon: Icons.percent_rounded,
@@ -1200,8 +1161,9 @@ class _RequestDetailViewState extends State<RequestDetailView> {
 
   void _openImageViewer(List<RequestFile> images, int initialIndex) {
     if (images.isEmpty) return;
-    final imageProviders =
-        images.map((f) => CachedNetworkImageProvider(f.fullUrl)).toList();
+    final imageProviders = images
+        .map((f) => CachedNetworkImageProvider(f.fullUrl))
+        .toList();
     showDialog(
       context: context,
       builder: (context) => Dialog(
@@ -1240,13 +1202,13 @@ class _RequestDetailViewState extends State<RequestDetailView> {
   Color _getStatusColor(String status, {bool isPaymentProcessed = false}) {
     final s = status.toLowerCase();
     if (s.contains('pending') || s.contains('قيد')) {
-      return const Color(0xFFD97706);
+      return const Color(0xFF4B6CF7);
     }
     if (s.contains('approved') || s.contains('موافق')) {
       return Colors.blue;
     }
     if (s.contains('completed') || s.contains('مكتمل')) {
-      return isPaymentProcessed ? const Color(0xFF16A34A) : const Color(0xFFEA580C);
+      return const Color(0xFF16A34A);
     }
     if (s.contains('cancel') ||
         s.contains('canceled') ||
@@ -1264,7 +1226,7 @@ class _RequestDetailViewState extends State<RequestDetailView> {
     if (s.contains('pending') || s.contains('قيد')) return 'قيد الانتظار';
     if (s.contains('approved') || s.contains('موافق')) return 'موافق عليه';
     if (s.contains('completed') || s.contains('مكتمل')) {
-      return isPaymentProcessed ? 'مكتمل (تم الدفع)' : 'مكتمل (لم يتم الدفع)';
+      return 'مكتمل';
     }
     if (s.contains('cancel') ||
         s.contains('canceled') ||
@@ -1400,7 +1362,9 @@ class _AudioCardState extends State<_AudioCard> {
                         : 0,
                     minHeight: 4,
                     backgroundColor: const Color(0xFFE2E8F0),
-                    valueColor: const AlwaysStoppedAnimation<Color>(Colors.blue),
+                    valueColor: const AlwaysStoppedAnimation<Color>(
+                      Colors.blue,
+                    ),
                   ),
                 ),
               ],

@@ -2,6 +2,7 @@
     package="com.salhlysyr.app"> <!-- تأكد من وضع اسم الحزمة الجديد هنا -->
 
     <!-- صلاحيات التطبيق -->
+    <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.INTERNET"/>
 
@@ -28,6 +29,11 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+
+        <!-- القناة الافتراضية لإشعارات Firebase مع النغمة المخصصة -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="salhly_sound_channel" />
 
             <!-- بيانات Flutter اللازمة لتسجيل الـ plugins -->
         <meta-data

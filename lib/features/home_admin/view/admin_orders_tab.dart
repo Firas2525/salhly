@@ -4,6 +4,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:salhly/configs/app_colors.dart';
 import 'package:salhly/core/utils/ui_utils.dart';
+import 'package:salhly/core/widgets/expandable_order_card.dart';
+import 'package:salhly/core/widgets/order_card_parts.dart';
 import '../../home_worker/controller/home_worker_controller.dart';
 import '../../home_worker/model/maintenance_order_model.dart';
 import '../../home_worker/view/order_detail_worker_view.dart';
@@ -19,6 +21,17 @@ class _AdminOrdersTabState extends State<AdminOrdersTab>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
   late final HomeWorkerController _workerCtrl;
+  final Set<int> _expandedIds = {};
+
+  void _toggleExpand(int id) {
+    setState(() {
+      if (_expandedIds.contains(id)) {
+        _expandedIds.remove(id);
+      } else {
+        _expandedIds.add(id);
+      }
+    });
+  }
 
   @override
   void initState() {
@@ -49,10 +62,7 @@ class _AdminOrdersTabState extends State<AdminOrdersTab>
             gradient: LinearGradient(
               begin: Alignment.topRight,
               end: Alignment.bottomLeft,
-              colors: [
-                AppColors.four,
-                AppColors.four.withValues(alpha: 0.85),
-              ],
+              colors: [AppColors.four, AppColors.four.withValues(alpha: 0.85)],
             ),
           ),
         ),
@@ -93,7 +103,10 @@ class _AdminOrdersTabState extends State<AdminOrdersTab>
                     const Text('قيد الانتظار'),
                     if (ctrl.pendingOrders.isNotEmpty) ...[
                       const SizedBox(width: 6),
-                      _buildCountBadge(ctrl.pendingOrders.length, Colors.redAccent),
+                      _buildCountBadge(
+                        ctrl.pendingOrders.length,
+                        Colors.redAccent,
+                      ),
                     ],
                   ],
                 ),
@@ -107,7 +120,10 @@ class _AdminOrdersTabState extends State<AdminOrdersTab>
                     const Text('موافق عليها'),
                     if (ctrl.approvedOrders.isNotEmpty) ...[
                       const SizedBox(width: 6),
-                      _buildCountBadge(ctrl.approvedOrders.length, Colors.blueAccent),
+                      _buildCountBadge(
+                        ctrl.approvedOrders.length,
+                        Colors.blueAccent,
+                      ),
                     ],
                   ],
                 ),
@@ -121,7 +137,10 @@ class _AdminOrdersTabState extends State<AdminOrdersTab>
                     const Text('مكتملة'),
                     if (ctrl.completedOrders.isNotEmpty) ...[
                       const SizedBox(width: 6),
-                      _buildCountBadge(ctrl.completedOrders.length, Colors.green),
+                      _buildCountBadge(
+                        ctrl.completedOrders.length,
+                        Colors.green,
+                      ),
                     ],
                   ],
                 ),
@@ -154,7 +173,11 @@ class _AdminOrdersTabState extends State<AdminOrdersTab>
                         const SizedBox(height: 10),
                         Container(width: 120, height: 12, color: Colors.white),
                         const SizedBox(height: 12),
-                        Container(width: double.infinity, height: 14, color: Colors.white),
+                        Container(
+                          width: double.infinity,
+                          height: 14,
+                          color: Colors.white,
+                        ),
                       ],
                     ),
                   );
@@ -243,7 +266,7 @@ class _AdminOrdersTabState extends State<AdminOrdersTab>
       color: AppColors.four,
       onRefresh: onRefresh,
       child: ListView.separated(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 100),
         separatorBuilder: (_, __) => const SizedBox(height: 12),
         itemCount: orders.length,
         itemBuilder: (context, index) {
@@ -255,284 +278,138 @@ class _AdminOrdersTabState extends State<AdminOrdersTab>
   }
 
   Widget _buildOrderCardWithAction(MaintenanceOrderModel order) {
-    final statusLower = order.status.toLowerCase();
+    final s = order.status.toLowerCase();
+    final isPending = s.contains('pending') || s.contains('قيد');
+    final isApproved = s.contains('approved') || s.contains('موافق');
+    final isCompleted = s.contains('completed') || s.contains('مكتمل');
+
     Color statusColor;
-    IconData statusIcon;
-    if (statusLower.contains('pending') || statusLower.contains('قيد')) {
-      statusColor = Colors.redAccent;
-      statusIcon = Icons.hourglass_top_rounded;
-    } else if (statusLower.contains('approved') ||
-        statusLower.contains('موافق')) {
-      statusColor = const Color(0xFF1E88E5);
-      statusIcon = Icons.thumb_up_alt;
-    } else if (statusLower.contains('completed') ||
-        statusLower.contains('مكتمل')) {
-      statusColor = Colors.green.shade600;
-      statusIcon = Icons.check_circle_outline;
+    IconData icon;
+    int step;
+    if (isPending) {
+      statusColor = const Color(0xFF4B6CF7);
+      icon = Icons.schedule_rounded;
+      step = 1;
+    } else if (isApproved) {
+      statusColor = const Color(0xFF2563EB);
+      icon = Icons.handyman_rounded;
+      step = 2;
+    } else if (isCompleted) {
+      statusColor = order.isPaymentProcessed
+          ? const Color(0xFF16A34A)
+          : const Color(0xFFEA580C);
+      icon = Icons.verified_rounded;
+      step = 3;
     } else {
-      statusColor = AppColors.four;
-      statusIcon = Icons.info_outline;
+      statusColor = const Color(0xFF64748B);
+      icon = Icons.info_outline_rounded;
+      step = 0;
     }
 
-    final bool isPending =
-        statusLower.contains('pending') || statusLower.contains('قيد');
-    final bool isApproved =
-        statusLower.contains('approved') || statusLower.contains('موافق');
-
-    return InkWell(
-      onTap: () {
-        if (!isPending) {
-          Get.to(() => OrderDetailWorkerView(order: order));
-        }
-      },
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          color: Colors.white,
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.04),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
-          border: Border(
-            left: BorderSide(
-              color: statusColor.withValues(alpha: 0.8),
-              width: 5,
+    Widget actionBar;
+    if (isPending) {
+      actionBar = SizedBox(
+        width: double.infinity,
+        child: OrderActionButton(
+          label: 'قبول الطلب',
+          icon: Icons.check_circle_rounded,
+          color: const Color(0xFF16A34A),
+          onPressed: () => _workerCtrl.approveOrder(order.id),
+        ),
+      );
+    } else if (isApproved) {
+      actionBar = Row(
+        children: [
+          Expanded(
+            child: OrderActionButton(
+              label: 'تفاصيل وإنهاء الطلب',
+              icon: Icons.arrow_outward_rounded,
+              onPressed: () =>
+                  Get.to(() => OrderDetailWorkerView(order: order)),
             ),
           ),
+          const SizedBox(width: 8),
+          OrderActionButton(
+            label: 'إلغاء',
+            icon: Icons.close_rounded,
+            color: const Color(0xFFDC2626),
+            outlined: true,
+            onPressed: () {
+              showConfirmDialog(
+                title: 'تأكيد',
+                middleText: 'هل تريد إلغاء الطلب؟',
+                onConfirm: () async {
+                  await _workerCtrl.rejectOrder(order.id);
+                },
+                onCancel: () {},
+                confirmText: 'نعم',
+                cancelText: 'لا',
+              );
+            },
+          ),
+        ],
+      );
+    } else {
+      actionBar = SizedBox(
+        width: double.infinity,
+        child: OrderActionButton(
+          label: 'عرض التقرير والتفاصيل',
+          icon: Icons.arrow_outward_rounded,
+          onPressed: () => Get.to(() => OrderDetailWorkerView(order: order)),
         ),
-        child: Stack(
-          children: [
-            // Status badge
-            Positioned(
-              top: 0,
-              right: 0,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  color: statusColor,
-                  borderRadius: const BorderRadius.only(
-                    topRight: Radius.circular(16),
-                    bottomLeft: Radius.circular(12),
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.1),
-                      blurRadius: 6,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(statusIcon, color: Colors.white, size: 14),
-                    const SizedBox(width: 4),
-                    Text(
-                      _getStatusText(order.status),
-                      style: GoogleFonts.cairo(
-                        color: Colors.white,
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            // Content
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const SizedBox(height: 20),
-                  // Customer name and date
-                  Row(
-                    children: [
-                      Icon(Icons.person, color: AppColors.four, size: 18),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          order.fullName,
-                          style: GoogleFonts.cairo(
-                            fontSize: 15,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.black87,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      Icon(Icons.calendar_today, color: Colors.grey.shade400, size: 13),
-                      const SizedBox(width: 4),
-                      Text(
-                        order.createdAt != null
-                            ? order.createdAt!.toLocal().toString().split(' ')[0]
-                            : '',
-                        style: GoogleFonts.cairo(
-                          fontSize: 12,
-                          color: Colors.grey.shade600,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  // Service
-                  Row(
-                    children: [
-                      Icon(Icons.build_outlined, color: AppColors.four, size: 16),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          '${order.serviceName} • ${order.subServiceName}',
-                          style: GoogleFonts.cairo(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.black54,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  // Description
-                  Text(
-                    order.description,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.cairo(
-                      fontSize: 13,
-                      color: Colors.black87,
-                      height: 1.4,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  // Bottom row
-                  Row(
-                    children: [
-                      if (!isPending) ...[
-                        Icon(Icons.phone_outlined, size: 14, color: AppColors.four),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            order.phoneNumber,
-                            style: GoogleFonts.cairo(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.grey.shade800,
-                            ),
-                          ),
-                        ),
-                      ] else
-                        const Spacer(),
-                      if (isPending)
-                        ElevatedButton(
-                          onPressed: () {
-                            _workerCtrl.approveOrder(order.id);
-                          },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.green.shade600,
-                            minimumSize: const Size(60, 36),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 8,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            elevation: 0,
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(Icons.check, size: 16, color: Colors.white),
-                              const SizedBox(width: 6),
-                              Text(
-                                'قبول',
-                                style: GoogleFonts.cairo(
-                                  color: Colors.white,
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ],
-                          ),
-                        )
-                      else if (isApproved)
-                        OutlinedButton(
-                          onPressed: () {
-                            showConfirmDialog(
-                              title: 'تأكيد',
-                              middleText: 'هل تريد إلغاء الطلب؟',
-                              onConfirm: () async {
-                                await _workerCtrl.rejectOrder(order.id);
-                              },
-                              onCancel: () {},
-                              confirmText: 'نعم',
-                              cancelText: 'لا',
-                            );
-                          },
-                          style: OutlinedButton.styleFrom(
-                            side: const BorderSide(color: Colors.redAccent, width: 1.5),
-                            minimumSize: const Size(60, 36),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 8,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            backgroundColor: Colors.transparent,
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(Icons.cancel_outlined, size: 16, color: Colors.redAccent),
-                              const SizedBox(width: 6),
-                              Text(
-                                'إلغاء',
-                                style: GoogleFonts.cairo(
-                                  color: Colors.redAccent,
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ],
-                          ),
-                        )
-                      else
-                        Icon(
-                          Icons.arrow_forward_ios_rounded,
-                          size: 16,
-                          color: AppColors.four.withValues(alpha: 0.7),
-                        ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
+      );
+    }
+
+    return ExpandableOrderCard(
+      id: order.id,
+      typeLabel: 'صيانة',
+      title: order.serviceName.isNotEmpty ? order.serviceName : 'طلب صيانة',
+      subtitle: order.fullName.isNotEmpty ? order.fullName : 'عميل صلحلي',
+      dateText: order.createdAt != null
+          ? order.createdAt!.toLocal().toString().split(' ')[0]
+          : null,
+      statusText: _getStatusText(
+        order.status,
+        isPaymentProcessed: order.isPaymentProcessed,
       ),
+      statusColor: statusColor,
+      leadingIcon: icon,
+      progressStep: step,
+      isExpanded: _expandedIds.contains(order.id),
+      onToggle: () => _toggleExpand(order.id),
+      metaItems: [
+        if (order.subServiceName.isNotEmpty)
+          OrderMetaItem(
+            icon: Icons.build_rounded,
+            label: 'الخدمة الفرعية',
+            value: order.subServiceName,
+          ),
+        if (!isPending && order.phoneNumber.isNotEmpty)
+          OrderMetaItem(
+            icon: Icons.phone_rounded,
+            label: 'هاتف العميل',
+            value: order.phoneNumber,
+          ),
+      ],
+      address: order.address,
+      description: order.description,
+      paymentBanner: isCompleted
+          ? OrderPaymentBanner(
+              isPaid: order.isPaymentProcessed,
+              amount: order.amountPaid,
+            )
+          : null,
+      actionBar: actionBar,
     );
   }
 
-  String _getStatusText(String status) {
-    switch (status.toLowerCase()) {
-      case 'pending':
-        return 'قيد الانتظار';
-      case 'approved':
-        return 'موافق عليه';
-      case 'completed':
-        return 'مكتمل';
-      default:
-        return status;
+  String _getStatusText(String status, {bool isPaymentProcessed = false}) {
+    final s = status.toLowerCase();
+    if (s.contains('pending') || s.contains('قيد')) return 'قيد الانتظار';
+    if (s.contains('approved') || s.contains('موافق')) return 'موافق عليه';
+    if (s.contains('completed') || s.contains('مكتمل')) {
+      return isPaymentProcessed ? 'مكتمل (مدفوع)' : 'مكتمل (غير مدفوع)';
     }
+    return status;
   }
 }

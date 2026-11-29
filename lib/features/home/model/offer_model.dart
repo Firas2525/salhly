@@ -44,6 +44,8 @@ class Offer {
   final String phone;
   final int status;
   final bool isSold;
+  final bool isUsed;
+  final bool isOffer;
   final List<OfferImage> images;
 
   Offer({
@@ -56,6 +58,8 @@ class Offer {
     required this.phone,
     required this.status,
     required this.isSold,
+    this.isUsed = false,
+    this.isOffer = false,
     required this.images,
   });
 
@@ -70,6 +74,8 @@ class Offer {
       phone: json['phone'],
       status: _parseInt(json['status']),
       isSold: _parseBool(json['is_sold']),
+      isUsed: _parseBool(json['is_used']),
+      isOffer: _parseBool(json['is_offer']),
       images: (json['images'] as List)
           .map((e) => OfferImage.fromJson(e))
           .toList(),

@@ -19,4 +19,12 @@ class BannerModel {
       description: json['description'] ?? "",
     );
   }
+
+  String get fullImageUrl {
+    if (image.isEmpty) return '';
+    if (image.startsWith('http://') || image.startsWith('https://')) return image;
+    final clean = image.startsWith('/') ? image.substring(1) : image;
+    if (clean.startsWith('storage/')) return 'https://www.salhly.lareenmedco.com/$clean';
+    return 'https://www.salhly.lareenmedco.com/storage/$clean';
+  }
 }

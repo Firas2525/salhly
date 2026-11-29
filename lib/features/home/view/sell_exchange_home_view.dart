@@ -31,118 +31,64 @@ class _SellExchangeHomeViewState extends State<SellExchangeHomeView> {
   Widget build(BuildContext context) {
     return GetBuilder<HomeController>(
       builder: (controller) {
-        return Scaffold(
-          backgroundColor: const Color(0xFFF8FAFC),
-          body: RefreshIndicator(
-            color: Colors.blue,
-            backgroundColor: Colors.white,
-            edgeOffset: 120,
-            onRefresh: () => controller.initializeHome(force: true),
-            child: CustomScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              slivers: [
-                // 1. Creative Modern SliverAppBar matching Home Theme with Curved Bottom
-                SliverAppBar(
-                  pinned: true,
-                  floating: false,
-                  elevation: 4,
-                  shadowColor: Colors.blue.withOpacity(0.25),
-                  backgroundColor: Colors.blue,
-                  surfaceTintColor: Colors.transparent,
-                  shape: const RoundedRectangleBorder(
-                    borderRadius: BorderRadius.vertical(
-                      bottom: Radius.circular(24),
+        return PopScope(
+          canPop: false,
+          child: Scaffold(
+            backgroundColor: const Color(0xFFF8FAFC),
+            body: RefreshIndicator(
+              color: Colors.blue,
+              backgroundColor: Colors.white,
+              edgeOffset: 120,
+              onRefresh: () => controller.initializeHome(force: true),
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  // 1. Creative Modern SliverAppBar matching Home Theme with Curved Bottom
+                  SliverAppBar(
+                    pinned: true,
+                    floating: false,
+                    elevation: 0,
+                    shadowColor: Colors.transparent,
+                    backgroundColor: Colors.blue,
+                    surfaceTintColor: Colors.transparent,
+                    automaticallyImplyLeading: false,
+                    centerTitle: true,
+                    title: Text(
+                      'بيع واستبدال',
+                      style: GoogleFonts.cairo(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 17,
+                      ),
                     ),
+                    actions: const [],
                   ),
-                  centerTitle: true,
-                  title: Text(
-                    'بيع واستبدال',
-                    style: GoogleFonts.cairo(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 17,
-                    ),
-                  ),
-                  leadingWidth: 70,
-                  leading: Navigator.of(context).canPop()
-                      ? Padding(
-                          padding: const EdgeInsets.all(8.0),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(12),
-                            child: BackdropFilter(
-                              filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withOpacity(0.18),
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(
-                                    color: Colors.white.withOpacity(0.3),
-                                  ),
-                                ),
-                                child: IconButton(
-                                  icon: const Icon(
-                                    Icons.arrow_back_ios_new_rounded,
-                                    color: Colors.white,
-                                    size: 18,
-                                  ),
-                                  onPressed: () => Navigator.of(context).pop(),
-                                ),
-                              ),
-                            ),
-                          ),
-                        )
-                      : Padding(
-                          padding: const EdgeInsets.only(right: 12.0),
-                          child: GestureDetector(
-                            onTap: () => Get.to(() => const AboutContactView()),
-                            child: Center(
-                              child: SizedBox(
-                                height: 38,
-                                width: 38,
-                                child: AnimatedLogo(assetPath: ImgAsset.whiteLogo),
-                              ),
-                            ),
-                          ),
-                        ),
-                  actions: const [],
-                ),
 
-                // 2. Subtitle Tagline Badge
+                // 2. Section Header (طلب بيع أو استبدال)
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
                     child: Row(
                       children: [
                         Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 4,
-                          ),
+                          padding: const EdgeInsets.all(6),
                           decoration: BoxDecoration(
-                            color: Colors.blue.withOpacity(0.08),
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(
-                              color: Colors.blue.withOpacity(0.18),
-                            ),
+                            color: Colors.blue.withOpacity(0.12),
+                            borderRadius: BorderRadius.circular(8),
                           ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.auto_awesome_rounded,
-                                size: 14,
-                                color: Colors.blue,
-                              ),
-                              const SizedBox(width: 5),
-                              Text(
-                                'بيع قطعتك أو استبدلها بأفضل الأسعار',
-                                style: GoogleFonts.cairo(
-                                  color: const Color(0xFF0369A1),
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ],
+                          child: const Icon(
+                            Icons.swap_horiz_rounded,
+                            color: Colors.blue,
+                            size: 18,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          'طلب بيع أو استبدال',
+                          style: GoogleFonts.cairo(
+                            color: const Color(0xFF0F172A),
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
                       ],
@@ -297,9 +243,10 @@ class _SellExchangeHomeViewState extends State<SellExchangeHomeView> {
               ],
             ),
           ),
-        );
-      },
-    );
+        ),
+      );
+    },
+  );
   }
 
   Widget _buildSellExchangeCards(HomeController controller) {
@@ -323,8 +270,8 @@ class _SellExchangeHomeViewState extends State<SellExchangeHomeView> {
                   : 'نشتري منك بأفضل الأسعار وبكل سهولة',
               icon: Icons.monetization_on_rounded,
               gradientColors: const [
+                Colors.blue,
                 Color(0xFF0284C7),
-                Color(0xFF0369A1),
               ],
               onTap: () => Get.to(() => const SellPieceView()),
             );
@@ -339,8 +286,8 @@ class _SellExchangeHomeViewState extends State<SellExchangeHomeView> {
                 : 'استبدل قطعتك القديمة بقطعة جديدة مع دفع الفرق',
             icon: Icons.sync_alt_rounded,
             gradientColors: const [
-              Color(0xFF2563EB),
-              Color(0xFF1D4ED8),
+              Colors.blue,
+              Color(0xFF0284C7),
             ],
             onTap: () => Get.to(() => const ExchangePieceView()),
           );
@@ -392,30 +339,18 @@ class _SellExchangeHomeViewState extends State<SellExchangeHomeView> {
                       fit: BoxFit.cover,
                     ),
 
-              // Gradient Overlay (High transparency / glass tint)
+              // Side-to-side Header Blue Gradient Overlay (Image clearly visible)
               Container(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
+                    begin: AlignmentDirectional.centerStart,
+                    end: AlignmentDirectional.centerEnd,
                     colors: [
-                      gradientColors.first.withOpacity(0.20),
-                      gradientColors.last.withOpacity(0.48),
+                      const Color(0xFF0284C7).withOpacity(0.58),
+                      const Color(0xFF2196F3).withOpacity(0.28),
+                      Colors.transparent,
                     ],
-                    begin: Alignment.topRight,
-                    end: Alignment.bottomLeft,
-                  ),
-                ),
-              ),
-
-              // Subtle bottom shadow scrim for text readability
-              Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      Colors.black.withOpacity(0.05),
-                      Colors.black.withOpacity(0.42),
-                    ],
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
+                    stops: const [0.0, 0.55, 1.0],
                   ),
                 ),
               ),
@@ -642,8 +577,8 @@ class _UsedProductCard extends StatelessWidget {
                     ),
                   ),
 
-                  // Floating Sold Badge (ONLY if isSold == true)
-                  if (offer.isSold)
+                  // Floating Status Badge (isSold -> تم البيع, isOffer -> عرض, isUsed -> مستعمل)
+                  if (offer.isSold || offer.isOffer || offer.isUsed)
                     Positioned(
                       top: 6,
                       right: 6,
@@ -657,7 +592,11 @@ class _UsedProductCard extends StatelessWidget {
                               vertical: 2.5,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFDC2626).withOpacity(0.9),
+                              color: offer.isSold
+                                  ? const Color(0xFFDC2626).withOpacity(0.9)
+                                  : offer.isOffer
+                                      ? const Color(0xFFEA580C).withOpacity(0.9)
+                                      : const Color(0xFF0284C7).withOpacity(0.9),
                               borderRadius: BorderRadius.circular(6),
                               boxShadow: [
                                 BoxShadow(
@@ -669,14 +608,22 @@ class _UsedProductCard extends StatelessWidget {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(
-                                  Icons.local_offer_rounded,
+                                Icon(
+                                  offer.isSold
+                                      ? Icons.cancel_rounded
+                                      : offer.isOffer
+                                          ? Icons.local_fire_department_rounded
+                                          : Icons.recycling_rounded,
                                   color: Colors.white,
                                   size: 10,
                                 ),
                                 const SizedBox(width: 2.5),
                                 Text(
-                                  'عرض',
+                                  offer.isSold
+                                      ? 'تم البيع'
+                                      : offer.isOffer
+                                          ? 'عرض'
+                                          : 'مستعمل',
                                   style: GoogleFonts.cairo(
                                     color: Colors.white,
                                     fontWeight: FontWeight.w700,

@@ -116,6 +116,9 @@ class _SplashScreenState extends State<SplashScreen>
     try {
       print('[SplashScreen] بدء فحص الإصدار...');
       final versionResult = await VersionService.checkVersion();
+      print("\n================== [SplashScreen App Version Result] ==================");
+      print("Version Result: $versionResult");
+      print("========================================================================\n");
 
       if (!mounted) return;
 
@@ -167,17 +170,29 @@ class _SplashScreenState extends State<SplashScreen>
         final String? userType = App.prefs.getString('type');
         if (userType == '1') {
           print('[SplashScreen] 👑 مدير - الانتقال إلى لوحة المدير');
-          Navigator.of(context).pushReplacementNamed('/homeadmin');
+          Navigator.of(context).pushNamedAndRemoveUntil(
+            '/homeadmin',
+            (route) => false,
+          );
         } else if (userType == '3') {
           print('[SplashScreen] 👨‍🔧 عامل - الانتقال إلى لوحة التحكم');
-          Navigator.of(context).pushReplacementNamed('/homeworker');
+          Navigator.of(context).pushNamedAndRemoveUntil(
+            '/homeworker',
+            (route) => false,
+          );
         } else {
           print('[SplashScreen] 👤 مستخدم عادي - الانتقال إلى الصفحة الرئيسية');
-          Navigator.of(context).pushReplacementNamed('/home');
+          Navigator.of(context).pushNamedAndRemoveUntil(
+            '/home',
+            (route) => false,
+          );
         }
       } else {
         print('[SplashScreen] 🔓 لا توجد جلسة - الانتقال إلى شاشة البداية');
-        Navigator.of(context).pushReplacementNamed('/');
+        Navigator.of(context).pushNamedAndRemoveUntil(
+          '/',
+          (route) => false,
+        );
       }
     } catch (e) {
       if (mounted) {

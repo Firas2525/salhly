@@ -1,18 +1,10 @@
-// import 'dart:js';
-
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'dart:convert';
-import 'dart:io';
-import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
-import 'package:image_picker/image_picker.dart';
 import '../../../app.dart';
 import '../../../core/utils/app_api.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart%20%20';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:provider/provider.dart';
 
 class NotificationServices {
   static NotificationServices instance = NotificationServices._();
@@ -23,6 +15,16 @@ class NotificationServices {
   FirebaseMessaging messaging = FirebaseMessaging.instance;
   final FlutterLocalNotificationsPlugin _flutterLocalNotificationsPlugin =
       FlutterLocalNotificationsPlugin();
+
+  static const AndroidNotificationChannel customChannel =
+      AndroidNotificationChannel(
+    'salhly_sound_channel',
+    'إشعارات صلحلي',
+    description: 'قناة إشعارات تطبيق صلحلي بنغمة مخصصة',
+    importance: Importance.max,
+    playSound: true,
+    sound: RawResourceAndroidNotificationSound('notification_sound'),
+  );
 
   void requestNotificationPermission() async {
     NotificationSettings settings = await messaging.requestPermission(
@@ -68,7 +70,11 @@ class NotificationServices {
   void initLocalNotifications() async {
     var androidInitializationSettings =
         const AndroidInitializationSettings('@mipmap/ic_launcher');
-    var iosInitializationSettings = const DarwinInitializationSettings();
+    var iosInitializationSettings = const DarwinInitializationSettings(
+      requestAlertPermission: true,
+      requestBadgePermission: true,
+      requestSoundPermission: true,
+    );
 
     var initializationSetting = InitializationSettings(
         android: androidInitializationSettings, iOS: iosInitializationSettings);
@@ -76,6 +82,14 @@ class NotificationServices {
     await _flutterLocalNotificationsPlugin.initialize(
       initializationSetting,
     );
+
+    // تسجيل قناة الإشعارات بالنغمة المخصصة رسمياً في نظام أندرويد
+    final androidPlugin = _flutterLocalNotificationsPlugin
+        .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin>();
+    if (androidPlugin != null) {
+      await androidPlugin.createNotificationChannel(customChannel);
+    }
   }
 
   void firebaseInit() {
@@ -102,18 +116,12 @@ class NotificationServices {
     print(
       " channel id:  ${message.notification?.android?.channelId.toString()}",
     );
-    AndroidNotificationChannel channel = const AndroidNotificationChannel(
-      "high_importance_channel",
-      "high_importance_channel",
-      importance: Importance.max,
-      playSound: true,
-    );
 
     AndroidNotificationDetails androidNotificationDetails =
         const AndroidNotificationDetails(
-      "high_importance_channel",
-      "high_importance_channel",
-      channelDescription: 'your channel description',
+      'salhly_sound_channel',
+      'إشعارات صلحلي',
+      channelDescription: 'قناة إشعارات تطبيق صلحلي بنغمة مخصصة',
       importance: Importance.max,
       priority: Priority.max,
       playSound: true,
@@ -137,42 +145,37 @@ class NotificationServices {
       );
     });
   }
-
 }
 
-
-
 sendToken(String token) async {
-
   try {
     String? tokenn = App.prefs.getString('token');
-    if(tokenn!=null){
-    var headers = {
-      'Content-Type': 'application/json',
-      'Authorization': 'Bearer $tokenn',
-    };
+    if (tokenn != null) {
+      var headers = {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $tokenn',
+      };
 
-    var uri = Uri.parse("${AppApi.baseUrl}/fcm_token");
+      var uri = Uri.parse("${AppApi.baseUrl}/fcm_token");
 
-    var request = http.MultipartRequest('POST', uri);
+      var request = http.MultipartRequest('POST', uri);
 
-    request.fields['fcm_token'] = token;
+      request.fields['fcm_token'] = token;
 
-
-    request.headers.addAll(headers);
-    var response = await request.send();
-    var data = jsonDecode(await response.stream.bytesToString());
-    print(response.statusCode);
-    print(data);
-    if (response.statusCode == 200 || response.statusCode == 201|| response.statusCode == 220) {
-      print("okkkkkkkkkk");
-      print("nooooooooooooooooootiiiiii");
-      await App.prefs.setString('fcm_token_sent', token);
-    } else {
-
-    }}
+      request.headers.addAll(headers);
+      var response = await request.send();
+      var data = jsonDecode(await response.stream.bytesToString());
+      print(response.statusCode);
+      print(data);
+      if (response.statusCode == 200 ||
+          response.statusCode == 201 ||
+          response.statusCode == 220) {
+        print("okkkkkkkkkk");
+        print("nooooooooooooooooootiiiiii");
+        await App.prefs.setString('fcm_token_sent', token);
+      } else {}
+    }
   } catch (e) {
     print(e);
   }
-
 }

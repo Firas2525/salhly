@@ -97,7 +97,6 @@ class ImgAsset {
   static const String send2Icon = 'assets/images/send.png';
   static const String bus3Icon = 'assets/images/bus (2) 1.png';
   static const String busGroupIcon = 'assets/images/Group 1000009143.png';
-  static const String callIcon = 'assets/images/call.png';
   static const String carGroupIcon = 'assets/images/Group 1000009143 (1).png';
   static const String IllustrationSuccessImage =
       'assets/images/Illustration Success.png';

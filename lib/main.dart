@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -24,38 +26,53 @@ Future<void> fierbaseMessagingBackgroundHandler(RemoteMessage message) async {
 }
 
 void main() async {
-  WidgetsFlutterBinding.ensureInitialized();
+  // Disable all debugPrint output globally
+  debugPrint = (String? message, {int? wrapWidth}) {};
 
-  App.prefs = await SharedPreferences.getInstance();
+  // Run the app inside a Zone that intercepts and silences all print() calls
+  runZoned(
+    () async {
+      WidgetsFlutterBinding.ensureInitialized();
 
-  final themeController = await ThemeController.load();
-  final localeController = await LocaleController.load();
-  SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  await FirebaseMessaging.instance.setAutoInitEnabled(true);
-  NotificationServices().getDeviceToken();
-  NotificationServices().requestNotificationPermission();
-  NotificationServices().firebaseInit();
-  FirebaseMessaging.onBackgroundMessage(fierbaseMessagingBackgroundHandler);
+      App.prefs = await SharedPreferences.getInstance();
 
-  runApp(
-    ThemeControllerProvider(
-      controller: themeController,
-      child: LocaleControllerProvider(
-        controller: localeController,
-        child: RestartWidget(
-          child: ThemeControllerProvider(
-            controller: themeController,
-            child: LocaleControllerProvider(
-              controller: localeController,
-              child: SuperApp(
+      final themeController = await ThemeController.load();
+      final localeController = await LocaleController.load();
+      SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+      await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform,
+      );
+      await FirebaseMessaging.instance.setAutoInitEnabled(true);
+      NotificationServices().getDeviceToken();
+      NotificationServices().requestNotificationPermission();
+      NotificationServices().firebaseInit();
+      FirebaseMessaging.onBackgroundMessage(fierbaseMessagingBackgroundHandler);
+
+      runApp(
+        ThemeControllerProvider(
+          controller: themeController,
+          child: LocaleControllerProvider(
+            controller: localeController,
+            child: RestartWidget(
+              child: ThemeControllerProvider(
                 controller: themeController,
-                localeController: localeController,
+                child: LocaleControllerProvider(
+                  controller: localeController,
+                  child: SuperApp(
+                    controller: themeController,
+                    localeController: localeController,
+                  ),
+                ),
               ),
             ),
           ),
         ),
-      ),
+      );
+    },
+    zoneSpecification: ZoneSpecification(
+      print: (Zone self, ZoneDelegate parent, Zone zone, String line) {
+        // Silenced: do nothing
+      },
     ),
   );
 }
@@ -72,13 +89,11 @@ class SuperApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    print(App.prefs.getString("type"));
-    print(App.prefs.getString("token"));
     return AnimatedBuilder(
       animation: Listenable.merge([
         controller,
         localeController,
-      ]), // <-- هنا تم التعديل
+      ]),
       builder: (_, __) {
         return GetMaterialApp(
           locale: const Locale("ar"),

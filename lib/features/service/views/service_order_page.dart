@@ -1,20 +1,31 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:salhly/features/home/controller/home_controller.dart';
 import 'package:salhly/features/service/controller/request_service_controller.dart';
+import 'package:salhly/features/service/controller/service_controller.dart';
+import 'package:salhly/features/service/model/service_model.dart';
 
 class ServiceOrderPage extends StatefulWidget {
   final int serviceId;
   final int? subServiceId;
+  final SubServiceModel? subService;
   final bool isGolden;
+  final String? serviceTitle;
+  final String? subServiceTitle;
+  final String? serviceImage;
 
   const ServiceOrderPage({
     super.key,
     required this.serviceId,
     this.subServiceId,
+    this.subService,
     this.isGolden = false,
+    this.serviceTitle,
+    this.subServiceTitle,
+    this.serviceImage,
   });
 
   @override
@@ -24,24 +35,76 @@ class ServiceOrderPage extends StatefulWidget {
 class _ServiceOrderPageState extends State<ServiceOrderPage> {
   late RequestServiceController controller;
   bool _isGolden = false;
+  String _resolvedServiceTitle = '';
+  String _resolvedServiceImage = '';
 
   @override
   void initState() {
     super.initState();
     controller = Get.put(RequestServiceController());
+    controller.selectedSubService = null;
     controller.serviceId = widget.serviceId;
-    if (widget.subServiceId != null) {
-      controller.selectedSubServiceId = widget.subServiceId;
+    controller.selectedSubServiceId = widget.subServiceId;
+
+    if (widget.subService != null) {
+      controller.selectedSubService = widget.subService;
+    } else if (widget.subServiceId != null) {
+      if (Get.isRegistered<ServiceController>()) {
+        final sCtrl = Get.find<ServiceController>();
+        for (final s in sCtrl.subServices) {
+          if (s.id == widget.subServiceId) {
+            controller.selectedSubService = s;
+            break;
+          }
+        }
+      }
+      if (controller.selectedSubService == null) {
+        controller.loadSubServiceDetails(widget.serviceId, widget.subServiceId);
+      }
+    } else {
+      if (Get.isRegistered<ServiceController>()) {
+        final sCtrl = Get.find<ServiceController>();
+        if (sCtrl.subServices.isNotEmpty) {
+          controller.selectedSubService = sCtrl.subServices.first;
+        }
+      }
+      if (controller.selectedSubService == null) {
+        controller.loadSubServiceDetails(widget.serviceId, null);
+      }
     }
 
-    _isGolden = widget.isGolden;
-    if (!_isGolden && Get.isRegistered<HomeController>()) {
-      _isGolden = Get.find<HomeController>()
-          .goldenServices
-          .any((g) => g.id == widget.serviceId);
+    _isGolden = widget.isGolden || controller.selectedSubService?.isGolden == true;
+    _resolvedServiceTitle = widget.serviceTitle ?? '';
+    _resolvedServiceImage = widget.serviceImage ?? '';
+
+    if (Get.isRegistered<HomeController>()) {
+      final homeCtrl = Get.find<HomeController>();
+      if (!_isGolden) {
+        _isGolden = homeCtrl.goldenServices.any(
+          (g) => g.id == widget.serviceId,
+        );
+      }
+      if (_resolvedServiceTitle.isEmpty || _resolvedServiceImage.isEmpty) {
+        final all = [...homeCtrl.goldenServices, ...homeCtrl.services];
+        for (final s in all) {
+          if (s.id == widget.serviceId) {
+            if (_resolvedServiceTitle.isEmpty)
+              _resolvedServiceTitle = s.title;
+            if (_resolvedServiceImage.isEmpty)
+              _resolvedServiceImage = s.image;
+            break;
+          }
+        }
+      }
     }
     controller.isGolden = _isGolden;
     controller.autoFillUserData();
+  }
+
+  @override
+  void dispose() {
+    Get.delete<RequestServiceController>();
+    super.dispose();
   }
 
   @override
@@ -74,74 +137,95 @@ class _ServiceOrderPageState extends State<ServiceOrderPage> {
       body: GetBuilder<RequestServiceController>(
         builder: (ctrl) {
           return Stack(
+            fit: StackFit.expand,
             children: [
-              SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // 1. Top Service Summary Banner Card
-                    _buildTopBanner(ctrl, primaryColor),
-                    const SizedBox(height: 14),
+              ScrollConfiguration(
+                behavior: const ScrollBehavior().copyWith(overscroll: false),
+                child: SingleChildScrollView(
+                  physics: const ClampingScrollPhysics(),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 16,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // 1. Top Service Summary Banner Card
+                      _buildTopBanner(ctrl, primaryColor),
+                      const SizedBox(height: 14),
 
-                    // 2. Personal Information Card
-                    _buildPersonalInfoCard(ctrl, primaryColor),
-                    const SizedBox(height: 14),
+                      // 2. Personal Information Card
+                      if (ctrl.isFieldVisible('full_name') ||
+                          ctrl.isFieldVisible('phone_number') ||
+                          ctrl.isFieldVisible('address')) ...[
+                        _buildPersonalInfoCard(ctrl, primaryColor),
+                        const SizedBox(height: 14),
+                      ],
 
-                    // 3. Problem Description Card
-                    _buildDescriptionCard(ctrl, primaryColor),
-                    const SizedBox(height: 14),
+                      // 3. Problem Description Card
+                      if (ctrl.isFieldVisible('description')) ...[
+                        _buildDescriptionCard(ctrl, primaryColor),
+                        const SizedBox(height: 14),
+                      ],
 
-                    // 4. Attachments (Photos & Voice) Card
-                    _buildAttachmentsCard(ctrl, primaryColor),
-                    const SizedBox(height: 14),
+                      // 4. Attachments (Photos & Voice) Card
+                      if (ctrl.isFieldVisible('files')) ...[
+                        _buildAttachmentsCard(ctrl, primaryColor),
+                        const SizedBox(height: 14),
+                      ],
 
-                    // 5. Note / Guarantee Notice Card
-                    _buildNoticeCard(primaryColor),
-                    const SizedBox(height: 20),
+                      // 5. Coupon Card (Manual Entry or QR Scan)
+                      _buildCouponCard(context, ctrl, primaryColor),
+                      const SizedBox(height: 14),
 
-                    // 6. Submit Button
-                    _buildSubmitButton(ctrl, primaryColor),
-                    const SizedBox(height: 30),
-                  ],
+                      // 6. Note / Guarantee Notice Card
+                      _buildNoticeCard(primaryColor),
+                      const SizedBox(height: 20),
+
+                      // 7. Submit Button
+                      _buildSubmitButton(ctrl, primaryColor),
+                      const SizedBox(height: 30),
+                    ],
+                  ),
                 ),
               ),
 
               // Loading Overlay
               if (ctrl.isLoading)
-                Container(
-                  color: Colors.black.withValues(alpha: 0.35),
-                  child: Center(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 28,
-                        vertical: 22,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(16),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.1),
-                            blurRadius: 16,
-                          ),
-                        ],
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const CircularProgressIndicator(color: Colors.blue),
-                          const SizedBox(height: 16),
-                          Text(
-                            'جارٍ إرسال طلبك...',
-                            style: GoogleFonts.cairo(
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
-                              color: const Color(0xFF0F172A),
+                Positioned.fill(
+                  child: Container(
+                    color: Colors.black.withValues(alpha: 0.35),
+                    child: Center(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 28,
+                          vertical: 22,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(16),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.1),
+                              blurRadius: 16,
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const CircularProgressIndicator(color: Colors.blue),
+                            const SizedBox(height: 16),
+                            Text(
+                              'جارٍ إرسال طلبك...',
+                              style: GoogleFonts.cairo(
+                                fontSize: 14,
+                                fontWeight: FontWeight.bold,
+                                color: const Color(0xFF0F172A),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -155,13 +239,40 @@ class _ServiceOrderPageState extends State<ServiceOrderPage> {
 
   // 1. Top Summary Banner
   Widget _buildTopBanner(RequestServiceController ctrl, Color primaryColor) {
+    final hasServiceName = _resolvedServiceTitle.trim().isNotEmpty;
+    final resolvedSubTitle = (widget.subServiceTitle != null &&
+            widget.subServiceTitle!.trim().isNotEmpty)
+        ? widget.subServiceTitle!
+        : (ctrl.selectedSubService?.title.trim().isNotEmpty == true
+            ? ctrl.selectedSubService!.title
+            : null);
+    final hasSubName = resolvedSubTitle != null && resolvedSubTitle.isNotEmpty;
+    final imgPath = _resolvedServiceImage.trim();
+    final fullImgUrl = () {
+      if (imgPath.isEmpty) return '';
+      if (imgPath.startsWith('http://') || imgPath.startsWith('https://')) {
+        return imgPath;
+      }
+      final clean = imgPath.startsWith('/') ? imgPath.substring(1) : imgPath;
+      if (clean.startsWith('storage/')) {
+        return 'https://www.salhly.lareenmedco.com/$clean';
+      }
+      return 'https://www.salhly.lareenmedco.com/storage/$clean';
+    }();
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        gradient: const LinearGradient(
+          colors: [Color(0xFFF0F9FF), Colors.white],
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+        ),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(
+          color: const Color(0xFFBAE6FD),
+        ),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -173,37 +284,70 @@ class _ServiceOrderPageState extends State<ServiceOrderPage> {
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(8),
+            width: 52,
+            height: 52,
             decoration: BoxDecoration(
-              color: primaryColor.withValues(alpha: 0.1),
-              shape: BoxShape.circle,
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: primaryColor.withValues(alpha: 0.2),
+              ),
             ),
-            child: Icon(
-              Icons.handyman_rounded,
-              color: primaryColor,
-              size: 20,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(11),
+              child: fullImgUrl.isNotEmpty
+                  ? CachedNetworkImage(
+                      imageUrl: fullImgUrl,
+                      cacheKey: fullImgUrl,
+                      width: 52,
+                      height: 52,
+                      fit: BoxFit.fill,
+                      memCacheWidth: 160,
+                      memCacheHeight: 160,
+                      fadeInDuration: const Duration(milliseconds: 150),
+                      fadeOutDuration: const Duration(milliseconds: 150),
+                      useOldImageOnUrlChange: true,
+                      errorWidget: (_, __, ___) => Icon(
+                        Icons.handyman_rounded,
+                        color: primaryColor,
+                        size: 24,
+                      ),
+                    )
+                  : Icon(Icons.handyman_rounded, color: primaryColor, size: 24),
             ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  'تقديم طلب صيانة فوري',
+                  hasServiceName
+                      ? _resolvedServiceTitle
+                      : 'تقديم طلب صيانة فوري',
                   style: GoogleFonts.cairo(
                     fontSize: 14.5,
                     fontWeight: FontWeight.bold,
                     color: const Color(0xFF0F172A),
                   ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
+                const SizedBox(height: 2),
                 Text(
-                  'املأ البيانات التالية لإرسال الطلب للفنيين المختصين',
+                  hasSubName
+                      ? 'القسم الفرعي: $resolvedSubTitle'
+                      : 'املأ البيانات التالية لإرسال الطلب للفنيين المختصين',
                   style: GoogleFonts.cairo(
-                    fontSize: 11.5,
-                    color: Colors.grey.shade600,
+                    fontSize: 12,
+                    fontWeight: hasSubName
+                        ? FontWeight.w700
+                        : FontWeight.normal,
+                    color: hasSubName ? primaryColor : Colors.grey.shade600,
                   ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),
@@ -218,6 +362,14 @@ class _ServiceOrderPageState extends State<ServiceOrderPage> {
     RequestServiceController ctrl,
     Color primaryColor,
   ) {
+    final showName = ctrl.isFieldVisible('full_name');
+    final showPhone = ctrl.isFieldVisible('phone_number');
+    final showAddress = ctrl.isFieldVisible('address');
+
+    if (!showName && !showPhone && !showAddress) {
+      return const SizedBox.shrink();
+    }
+
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -236,26 +388,32 @@ class _ServiceOrderPageState extends State<ServiceOrderPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  Icon(
-                    Icons.person_outline_rounded,
-                    color: primaryColor,
-                    size: 20,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    'البيانات الأساسية',
-                    style: GoogleFonts.cairo(
-                      fontSize: 15,
-                      fontWeight: FontWeight.bold,
-                      color: const Color(0xFF0F172A),
+              Expanded(
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.person_outline_rounded,
+                      color: primaryColor,
+                      size: 20,
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        'البيانات الأساسية',
+                        style: GoogleFonts.cairo(
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                          color: const Color(0xFF0F172A),
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
               ),
+              const SizedBox(width: 8),
               GestureDetector(
                 onTap: () {
                   HapticFeedback.selectionClick();
@@ -273,7 +431,11 @@ class _ServiceOrderPageState extends State<ServiceOrderPage> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.autorenew_rounded, size: 13, color: primaryColor),
+                      Icon(
+                        Icons.autorenew_rounded,
+                        size: 13,
+                        color: primaryColor,
+                      ),
                       const SizedBox(width: 4),
                       Text(
                         'تعبئة من الحساب',
@@ -292,34 +454,39 @@ class _ServiceOrderPageState extends State<ServiceOrderPage> {
           const SizedBox(height: 14),
 
           // Name Input
-          _buildInputField(
-            controller: ctrl.fullNameController,
-            label: 'الاسم الكامل',
-            hint: 'أدخل اسمك الكامل',
-            icon: Icons.person_outline_rounded,
-            primaryColor: primaryColor,
-          ),
-          const SizedBox(height: 12),
+          if (showName) ...[
+            _buildInputField(
+              controller: ctrl.fullNameController,
+              label: ctrl.getFieldTitle('full_name', 'الاسم الكامل'),
+              hint: 'أدخل ${ctrl.getFieldTitle('full_name', 'اسمك الكامل')}',
+              icon: Icons.person_outline_rounded,
+              primaryColor: primaryColor,
+            ),
+            if (showPhone || showAddress) const SizedBox(height: 12),
+          ],
 
           // Phone Input
-          _buildInputField(
-            controller: ctrl.phoneController,
-            label: 'رقم الهاتف للتواصل',
-            hint: '05xxxxxxxx',
-            icon: Icons.phone_outlined,
-            keyboardType: TextInputType.phone,
-            primaryColor: primaryColor,
-          ),
-          const SizedBox(height: 12),
+          if (showPhone) ...[
+            _buildInputField(
+              controller: ctrl.phoneController,
+              label: ctrl.getFieldTitle('phone_number', 'رقم الهاتف للتواصل'),
+              hint: '05xxxxxxxx',
+              icon: Icons.phone_outlined,
+              keyboardType: TextInputType.phone,
+              primaryColor: primaryColor,
+            ),
+            if (showAddress) const SizedBox(height: 12),
+          ],
 
           // Address Input
-          _buildInputField(
-            controller: ctrl.addressController,
-            label: 'العنوان بالتفصيل',
-            hint: 'المدينة، الحي، الشارع أو المعلم القريب',
-            icon: Icons.location_on_outlined,
-            primaryColor: primaryColor,
-          ),
+          if (showAddress)
+            _buildInputField(
+              controller: ctrl.addressController,
+              label: ctrl.getFieldTitle('address', 'العنوان بالتفصيل'),
+              hint: 'المدينة، الحي، الشارع أو المعلم القريب',
+              icon: Icons.location_on_outlined,
+              primaryColor: primaryColor,
+            ),
         ],
       ),
     );
@@ -330,6 +497,15 @@ class _ServiceOrderPageState extends State<ServiceOrderPage> {
     RequestServiceController ctrl,
     Color primaryColor,
   ) {
+    if (!ctrl.isFieldVisible('description')) {
+      return const SizedBox.shrink();
+    }
+
+    final descTitle =
+        ctrl.getFieldTitle('description', 'وصف العطل أو الصيانة المطلوبة');
+    final descHint =
+        'اكتب ${ctrl.getFieldTitle('description', 'التفاصيل الإضافية أو وصف ما تحتاجه')}...';
+
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -349,18 +525,16 @@ class _ServiceOrderPageState extends State<ServiceOrderPage> {
         children: [
           Row(
             children: [
-              Icon(
-                Icons.description_outlined,
-                color: primaryColor,
-                size: 20,
-              ),
+              Icon(Icons.description_outlined, color: primaryColor, size: 20),
               const SizedBox(width: 8),
-              Text(
-                'وصف العطل أو الصيانة المطلوبة',
-                style: GoogleFonts.cairo(
-                  fontSize: 15,
-                  fontWeight: FontWeight.bold,
-                  color: const Color(0xFF0F172A),
+              Expanded(
+                child: Text(
+                  descTitle,
+                  style: GoogleFonts.cairo(
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                    color: const Color(0xFF0F172A),
+                  ),
                 ),
               ),
             ],
@@ -371,7 +545,7 @@ class _ServiceOrderPageState extends State<ServiceOrderPage> {
             maxLines: 3,
             style: GoogleFonts.cairo(fontSize: 13.5),
             decoration: InputDecoration(
-              hintText: 'اكتب وصفاً قصيراً لما تحتاجه أو للمشكلة...',
+              hintText: descHint,
               hintStyle: GoogleFonts.cairo(
                 fontSize: 12.5,
                 color: Colors.grey.shade400,
@@ -403,6 +577,12 @@ class _ServiceOrderPageState extends State<ServiceOrderPage> {
     RequestServiceController ctrl,
     Color primaryColor,
   ) {
+    if (!ctrl.isFieldVisible('files')) {
+      return const SizedBox.shrink();
+    }
+
+    final filesTitle = ctrl.getFieldTitle('files', 'الصور والملفات');
+
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -422,27 +602,31 @@ class _ServiceOrderPageState extends State<ServiceOrderPage> {
         children: [
           // Photos Header
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  Icon(
-                    Icons.photo_camera_back_outlined,
-                    color: primaryColor,
-                    size: 20,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    'الصور المرفقة',
-                    style: GoogleFonts.cairo(
-                      fontSize: 15,
-                      fontWeight: FontWeight.bold,
-                      color: const Color(0xFF0F172A),
+              Expanded(
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.photo_camera_back_outlined,
+                      color: primaryColor,
+                      size: 20,
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        filesTitle,
+                        style: GoogleFonts.cairo(
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                          color: const Color(0xFF0F172A),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              if (ctrl.imageFiles.isNotEmpty)
+              if (ctrl.imageFiles.isNotEmpty) ...[
+                const SizedBox(width: 8),
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 8,
@@ -461,6 +645,7 @@ class _ServiceOrderPageState extends State<ServiceOrderPage> {
                     ),
                   ),
                 ),
+              ],
             ],
           ),
           const SizedBox(height: 10),
@@ -470,7 +655,7 @@ class _ServiceOrderPageState extends State<ServiceOrderPage> {
             height: 75,
             child: ListView.builder(
               scrollDirection: Axis.horizontal,
-              physics: const BouncingScrollPhysics(),
+              physics: const ClampingScrollPhysics(),
               itemCount: ctrl.imageFiles.length + 1,
               itemBuilder: (context, index) {
                 if (index == ctrl.imageFiles.length) {
@@ -559,18 +744,16 @@ class _ServiceOrderPageState extends State<ServiceOrderPage> {
           // Audio Header
           Row(
             children: [
-              Icon(
-                Icons.mic_none_rounded,
-                color: primaryColor,
-                size: 20,
-              ),
+              Icon(Icons.mic_none_rounded, color: primaryColor, size: 20),
               const SizedBox(width: 8),
-              Text(
-                'تسجيل صوتي (اختياري)',
-                style: GoogleFonts.cairo(
-                  fontSize: 15,
-                  fontWeight: FontWeight.bold,
-                  color: const Color(0xFF0F172A),
+              Expanded(
+                child: Text(
+                  'تسجيل صوتي (اختياري)',
+                  style: GoogleFonts.cairo(
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                    color: const Color(0xFF0F172A),
+                  ),
                 ),
               ),
             ],
@@ -673,16 +856,20 @@ class _ServiceOrderPageState extends State<ServiceOrderPage> {
                       size: 22,
                     ),
                     const SizedBox(width: 8),
-                    Text(
-                      ctrl.isRecording
-                          ? 'جارٍ التسجيل: ${ctrl.recordingDurationStr} (اضغط للإيقاف)'
-                          : 'اضغط لتسجيل صوتي يشرح العطل بدقة',
-                      style: GoogleFonts.cairo(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.bold,
-                        color: ctrl.isRecording
-                            ? Colors.redAccent
-                            : primaryColor,
+                    Flexible(
+                      child: Text(
+                        ctrl.isRecording
+                            ? 'جارٍ التسجيل: ${ctrl.recordingDurationStr} (اضغط للإيقاف)'
+                            : 'اضغط لتسجيل صوتي يشرح العطل بدقة',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.cairo(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.bold,
+                          color: ctrl.isRecording
+                              ? Colors.redAccent
+                              : primaryColor,
+                        ),
                       ),
                     ),
                   ],
@@ -694,7 +881,254 @@ class _ServiceOrderPageState extends State<ServiceOrderPage> {
     );
   }
 
-  // 5. Reassurance Notice Card
+  // 5. Coupon Card (Manual input or QR code scan)
+  Widget _buildCouponCard(
+    BuildContext context,
+    RequestServiceController ctrl,
+    Color primaryColor,
+  ) {
+    final hasCoupon = ctrl.couponController.text.trim().isNotEmpty;
+    final hasError = ctrl.couponError != null && ctrl.couponError!.isNotEmpty;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: hasError
+              ? Colors.redAccent.withValues(alpha: 0.6)
+              : (hasCoupon
+                    ? primaryColor.withValues(alpha: 0.4)
+                    : const Color(0xFFE2E8F0)),
+          width: hasError || hasCoupon ? 1.4 : 1,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.02),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.confirmation_number_outlined,
+                      color: hasError ? Colors.redAccent : primaryColor,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        'كود الكوبون / الحسم (اختياري)',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.cairo(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.bold,
+                          color: const Color(0xFF0F172A),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (ctrl.isCouponScanned && hasCoupon && !hasError) ...[
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFDCFCE7),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.qr_code_rounded,
+                        size: 13,
+                        color: Color(0xFF16A34A),
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        'تم المسح',
+                        style: GoogleFonts.cairo(
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          color: const Color(0xFF16A34A),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 12),
+
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: ctrl.couponController,
+                  onChanged: ctrl.onCouponChanged,
+                  textCapitalization: TextCapitalization.characters,
+                  style: GoogleFonts.cairo(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 0.6,
+                  ),
+                  decoration: InputDecoration(
+                    hintText: 'أدخل كود الكوبون أو امسح رمز QR',
+                    hintStyle: GoogleFonts.cairo(
+                      fontSize: 12,
+                      fontWeight: FontWeight.normal,
+                      letterSpacing: 0,
+                      color: Colors.grey.shade400,
+                    ),
+                    prefixIcon: Icon(
+                      Icons.local_offer_outlined,
+                      color: hasError ? Colors.redAccent : primaryColor,
+                      size: 19,
+                    ),
+                    suffixIcon: hasCoupon
+                        ? IconButton(
+                            tooltip: 'مسح الكوبون',
+                            onPressed: ctrl.clearCoupon,
+                            icon: const Icon(
+                              Icons.cancel_rounded,
+                              color: Colors.grey,
+                              size: 18,
+                            ),
+                          )
+                        : null,
+                    filled: true,
+                    fillColor: const Color(0xFFF8FAFC),
+                    contentPadding: const EdgeInsets.symmetric(
+                      vertical: 11,
+                      horizontal: 12,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(
+                        color: hasError
+                            ? Colors.redAccent
+                            : const Color(0xFFE2E8F0),
+                      ),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(
+                        color: hasError
+                            ? Colors.redAccent
+                            : const Color(0xFFE2E8F0),
+                      ),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(
+                        color: hasError ? Colors.redAccent : primaryColor,
+                        width: 1.5,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+
+              // QR Code Scanner Button
+              Material(
+                color: primaryColor.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(12),
+                child: InkWell(
+                  onTap: () {
+                    HapticFeedback.lightImpact();
+                    ctrl.scanCouponQr(context);
+                  },
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    height: 46,
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: primaryColor.withValues(alpha: 0.35),
+                        width: 1.2,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.qr_code_scanner_rounded,
+                          color: primaryColor,
+                          size: 20,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          'مسح QR',
+                          style: GoogleFonts.cairo(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.bold,
+                            color: primaryColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+
+          if (hasError) ...[
+            const SizedBox(height: 8),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFEF2F2),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: const Color(0xFFFECACA)),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.error_outline_rounded,
+                    color: Colors.redAccent,
+                    size: 16,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      ctrl.couponError!,
+                      style: GoogleFonts.cairo(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFFB91C1C),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  // 6. Reassurance Notice Card
   Widget _buildNoticeCard(Color primaryColor) {
     return Container(
       width: double.infinity,
@@ -732,10 +1166,7 @@ class _ServiceOrderPageState extends State<ServiceOrderPage> {
   }
 
   // 6. Primary Action Button
-  Widget _buildSubmitButton(
-    RequestServiceController ctrl,
-    Color primaryColor,
-  ) {
+  Widget _buildSubmitButton(RequestServiceController ctrl, Color primaryColor) {
     return SizedBox(
       width: double.infinity,
       height: 50,
@@ -779,6 +1210,7 @@ class _ServiceOrderPageState extends State<ServiceOrderPage> {
     required IconData icon,
     required Color primaryColor,
     TextInputType keyboardType = TextInputType.text,
+    bool showClearButton = true,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -803,6 +1235,29 @@ class _ServiceOrderPageState extends State<ServiceOrderPage> {
               color: Colors.grey.shade400,
             ),
             prefixIcon: Icon(icon, color: primaryColor, size: 20),
+            suffixIcon: showClearButton
+                ? ValueListenableBuilder<TextEditingValue>(
+                    valueListenable: controller,
+                    builder: (context, value, _) {
+                      if (value.text.isEmpty) {
+                        return const SizedBox.shrink();
+                      }
+                      return IconButton(
+                        icon: const Icon(
+                          Icons.cancel_rounded,
+                          size: 18,
+                          color: Color(0xFF94A3B8),
+                        ),
+                        onPressed: () {
+                          HapticFeedback.lightImpact();
+                          controller.clear();
+                        },
+                        splashRadius: 18,
+                        tooltip: 'حذف وتفريغ الحقل',
+                      );
+                    },
+                  )
+                : null,
             filled: true,
             fillColor: const Color(0xFFF8FAFC),
             contentPadding: const EdgeInsets.symmetric(

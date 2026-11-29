@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'dart:io';
 
 import 'package:google_fonts/google_fonts.dart';
-import 'package:salhly/configs/app_colors.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 import '../../../core/utils/ui_utils.dart';
 
@@ -14,8 +13,10 @@ class UpdateRequiredScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return WillPopScope(
-      onWillPop: () async => false, // Disable back button
+    const headerBlue = Color(0xFF0284C7);
+
+    return PopScope(
+      canPop: false, // Disable back button
       child: Scaffold(
         backgroundColor: Colors.white,
         body: SafeArea(
@@ -25,21 +26,30 @@ class UpdateRequiredScreen extends StatelessWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  // Logo
+                  // Logo with header blue pedestal
                   Container(
-                    width: 120,
-                    height: 120,
+                    width: 110,
+                    height: 110,
+                    padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: AppColors.four.withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(30),
+                      color: const Color(0xFFF0F9FF),
+                      borderRadius: BorderRadius.circular(28),
+                      border: Border.all(color: const Color(0xFFBAE6FD), width: 1.5),
+                      boxShadow: [
+                        BoxShadow(
+                          color: headerBlue.withOpacity(0.08),
+                          blurRadius: 16,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
                     ),
                     child: Image.asset(
                       'assets/images/logo2.png',
                       fit: BoxFit.contain,
-                      errorBuilder: (_, __, ___) => Icon(
-                        Icons.update,
-                        size: 60,
-                        color: AppColors.four,
+                      errorBuilder: (_, __, ___) => const Icon(
+                        Icons.system_update_rounded,
+                        size: 50,
+                        color: headerBlue,
                       ),
                     ),
                   ),
@@ -50,52 +60,62 @@ class UpdateRequiredScreen extends StatelessWidget {
                   Text(
                     'تحديث مطلوب',
                     style: GoogleFonts.cairo(
-                      fontSize: 28,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black87,
+                      fontSize: 26,
+                      fontWeight: FontWeight.w800,
+                      color: const Color(0xFF0F172A),
                     ),
                     textAlign: TextAlign.center,
                   ),
                   
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 16),
                   
                   // Description
                   Text(
-                    'يتطلب التطبيق نسخة أحدث للعمل بشكل صحيح.\n\nيرجى تحديث التطبيق من متجر التطبيقات.',
+                    'يتطلب التطبيق نسخة أحدث للعمل بشكل صحيح.\nيرجى تحديث التطبيق للاستمتاع بأحدث الميزات وتحسينات الأمان.',
                     style: GoogleFonts.cairo(
-                      fontSize: 15,
-                      color: Colors.grey.shade700,
-                      height: 1.8,
+                      fontSize: 14.5,
+                      color: const Color(0xFF64748B),
+                      height: 1.75,
                     ),
                     textAlign: TextAlign.center,
                   ),
                   
-                  const SizedBox(height: 50),
+                  const SizedBox(height: 36),
                   
-                  // Info box
+                  // Info box using header blue
                   Container(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                     decoration: BoxDecoration(
-                      color: AppColors.four.withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppColors.four.withOpacity(0.3)),
+                      color: const Color(0xFFF0F9FF),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: const Color(0xFFBAE6FD)),
                     ),
-                    child: Column(
+                    child: Row(
                       children: [
-                        Icon(
-                          Icons.info_outline,
-                          size: 32,
-                          color: AppColors.four,
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          'لا يمكنك متابعة استخدام التطبيق بدون التحديث',
-                          style: GoogleFonts.cairo(
-                            fontSize: 14,
-                            color: AppColors.four,
-                            fontWeight: FontWeight.w600,
+                        Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFE0F2FE),
+                            borderRadius: BorderRadius.circular(10),
                           ),
-                          textAlign: TextAlign.center,
+                          child: const Icon(
+                            Icons.info_outline_rounded,
+                            size: 20,
+                            color: headerBlue,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            'لا يمكنك متابعة استخدام التطبيق بدون التحديث',
+                            style: GoogleFonts.cairo(
+                              fontSize: 13,
+                              color: const Color(0xFF0369A1),
+                              fontWeight: FontWeight.bold,
+                              height: 1.4,
+                            ),
+                          ),
                         ),
                       ],
                     ),
@@ -103,39 +123,68 @@ class UpdateRequiredScreen extends StatelessWidget {
                   
                   const SizedBox(height: 28),
 
-                  // Prominent Update Button (keeps existing behavior)
-                  SizedBox(
+                  // Prominent Update Button using header blue gradient
+                  Container(
                     width: double.infinity,
-                    child: ElevatedButton.icon(
-                      onPressed: () async {
-                        String? url;
-                        if (Platform.isAndroid) {
-                          url = androidLink ?? iosLink;
-                        } else if (Platform.isIOS) {
-                          url = iosLink ?? androidLink;
-                        } else {
-                          url = androidLink ?? iosLink;
-                        }
-
-                        if (url == null || url.isEmpty) {
-                          showAppSnackbar('خطأ', 'رابط التحديث غير متوفر', isError: true);
-                          return;
-                        }
-
-                        try {
-                          await launchUrlString(url, mode: LaunchMode.externalApplication);
-                        } catch (e) {
-                          showAppSnackbar('خطأ', 'تعذر فتح الرابط');
-                        }
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.four,
-                        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                        elevation: 6,
+                    height: 52,
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Colors.blue, headerBlue],
+                        begin: Alignment.topRight,
+                        end: Alignment.bottomLeft,
                       ),
-                      icon: const Icon(Icons.update, color: Colors.white),
-                      label: Text('تحديث الآن', style: GoogleFonts.cairo(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16)),
+                      borderRadius: BorderRadius.circular(14),
+                      boxShadow: [
+                        BoxShadow(
+                          color: headerBlue.withOpacity(0.35),
+                          blurRadius: 12,
+                          offset: const Offset(0, 5),
+                        ),
+                      ],
+                    ),
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(14),
+                        onTap: () async {
+                          String? url;
+                          if (Platform.isAndroid) {
+                            url = androidLink ?? iosLink;
+                          } else if (Platform.isIOS) {
+                            url = iosLink ?? androidLink;
+                          } else {
+                            url = androidLink ?? iosLink;
+                          }
+
+                          if (url == null || url.isEmpty) {
+                            showAppSnackbar('خطأ', 'رابط التحديث غير متوفر', isError: true);
+                            return;
+                          }
+
+                          try {
+                            await launchUrlString(url, mode: LaunchMode.externalApplication);
+                          } catch (e) {
+                            showAppSnackbar('خطأ', 'تعذر فتح الرابط');
+                          }
+                        },
+                        child: Center(
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(Icons.system_update_rounded, color: Colors.white, size: 20),
+                              const SizedBox(width: 8),
+                              Text(
+                                'تحديث الآن',
+                                style: GoogleFonts.cairo(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 15.5,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                     ),
                   ),
 
@@ -145,8 +194,8 @@ class UpdateRequiredScreen extends StatelessWidget {
                   Text(
                     'ستتم إعادة توجيهك إلى متجر التطبيقات لإكمال التحديث.',
                     style: GoogleFonts.cairo(
-                      fontSize: 13,
-                      color: Colors.grey.shade700,
+                      fontSize: 12.5,
+                      color: const Color(0xFF94A3B8),
                       height: 1.6,
                     ),
                     textAlign: TextAlign.center,
@@ -159,6 +208,4 @@ class UpdateRequiredScreen extends StatelessWidget {
       ),
     );
   }
-
-  // Instruction step builder removed — page simplified to a single update action.
 }

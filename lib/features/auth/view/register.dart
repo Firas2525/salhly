@@ -151,15 +151,15 @@ class _RegisterState extends State<Register> {
                         horizontal: width * 0.05,
                       ),
                       decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [AppColors.four, AppColors.four],
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFF2196F3), Color(0xFF0284C7)],
                         ),
                         borderRadius: BorderRadius.circular(10),
                         boxShadow: [
                           BoxShadow(
-                            color: AppColors.four.withOpacity(0.18),
+                            color: const Color(0xFF0284C7).withOpacity(0.25),
                             blurRadius: 10,
-                            offset: Offset(0, 4),
+                            offset: const Offset(0, 4),
                           ),
                         ],
                       ),

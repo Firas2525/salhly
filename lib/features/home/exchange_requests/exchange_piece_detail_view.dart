@@ -228,10 +228,7 @@ class _ExchangePieceDetailViewState extends State<ExchangePieceDetailView> {
       decoration: BoxDecoration(
         color: Colors.blue.shade50,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: Colors.blue.shade200,
-          width: 1.5,
-        ),
+        border: Border.all(color: Colors.blue.shade200, width: 1.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -250,23 +247,16 @@ class _ExchangePieceDetailViewState extends State<ExchangePieceDetailView> {
               Expanded(
                 child: ElevatedButton.icon(
                   onPressed: hasPhone ? _openPhoneCall : null,
-                  icon: const Icon(
-                    Icons.phone,
-                    color: Colors.white,
-                  ),
+                  icon: const Icon(Icons.phone, color: Colors.white),
                   label: Text(
                     'اتصل الآن',
-                    style: GoogleFonts.cairo(
-                      color: Colors.white,
-                      fontSize: 14,
-                    ),
+                    style: GoogleFonts.cairo(color: Colors.white, fontSize: 14),
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor:
-                        hasPhone ? Colors.blue : Colors.grey.shade400,
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 12,
-                    ),
+                    backgroundColor: hasPhone
+                        ? Colors.blue
+                        : Colors.grey.shade400,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10),
                     ),
@@ -277,24 +267,16 @@ class _ExchangePieceDetailViewState extends State<ExchangePieceDetailView> {
               Expanded(
                 child: ElevatedButton.icon(
                   onPressed: hasWhatsApp ? _openWhatsApp : null,
-                  icon: const Icon(
-                    Icons.message,
-                    color: Colors.white,
-                  ),
+                  icon: const Icon(Icons.message, color: Colors.white),
                   label: Text(
                     'واتساب',
-                    style: GoogleFonts.cairo(
-                      color: Colors.white,
-                      fontSize: 14,
-                    ),
+                    style: GoogleFonts.cairo(color: Colors.white, fontSize: 14),
                   ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: hasWhatsApp
                         ? const Color(0xFF25D366)
                         : Colors.grey.shade400,
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 12,
-                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10),
                     ),
@@ -371,29 +353,30 @@ class _ExchangePieceDetailViewState extends State<ExchangePieceDetailView> {
           ),
         ),
         if (hasMultipleImages) ...[
-          Column(children: [
-            const SizedBox(height: 110),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: List.generate(imageList.length, (index) {
-                final selected =
-                    (_offerPageIndices.length > offerIndex
-                        ? _offerPageIndices[offerIndex]
-                        : 0) ==
-                        index;
-                return Container(
-                  width: selected ? 10 : 8,
-                  height: selected ? 10 : 8,
-                  margin: const EdgeInsets.symmetric(horizontal: 3),
-                  decoration: BoxDecoration(
-                    color: selected ? AppColors.four : Colors.grey.shade300,
-                    shape: BoxShape.circle,
-                  ),
-                );
-              }),
-            ),
-          ],)
-
+          Column(
+            children: [
+              const SizedBox(height: 110),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(imageList.length, (index) {
+                  final selected =
+                      (_offerPageIndices.length > offerIndex
+                          ? _offerPageIndices[offerIndex]
+                          : 0) ==
+                      index;
+                  return Container(
+                    width: selected ? 10 : 8,
+                    height: selected ? 10 : 8,
+                    margin: const EdgeInsets.symmetric(horizontal: 3),
+                    decoration: BoxDecoration(
+                      color: selected ? AppColors.four : Colors.grey.shade300,
+                      shape: BoxShape.circle,
+                    ),
+                  );
+                }),
+              ),
+            ],
+          ),
         ],
       ],
     );
@@ -937,7 +920,7 @@ class _ExchangePieceDetailViewState extends State<ExchangePieceDetailView> {
                                     children: [
                                       const Icon(
                                         Icons.hourglass_top_rounded,
-                                        color: Color(0xFFD97706),
+                                        color: Color(0xFF2D5F7A),
                                         size: 24,
                                       ),
                                       const SizedBox(width: 10),
@@ -1466,7 +1449,9 @@ class _ExchangeOfferDetailPageState extends State<ExchangeOfferDetailPage> {
                                           vertical: 12,
                                         ),
                                         shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(10),
+                                          borderRadius: BorderRadius.circular(
+                                            10,
+                                          ),
                                         ),
                                       ),
                                     ),
@@ -1487,12 +1472,16 @@ class _ExchangeOfferDetailPageState extends State<ExchangeOfferDetailPage> {
                                         ),
                                       ),
                                       style: ElevatedButton.styleFrom(
-                                        backgroundColor: const Color(0xFF25D366),
+                                        backgroundColor: const Color(
+                                          0xFF25D366,
+                                        ),
                                         padding: const EdgeInsets.symmetric(
                                           vertical: 12,
                                         ),
                                         shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(10),
+                                          borderRadius: BorderRadius.circular(
+                                            10,
+                                          ),
                                         ),
                                       ),
                                     ),
@@ -1503,9 +1492,14 @@ class _ExchangeOfferDetailPageState extends State<ExchangeOfferDetailPage> {
                           ),
                         ),
                       ],
-          ))),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
-    )]));
+    );
   }
 }

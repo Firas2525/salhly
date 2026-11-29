@@ -82,13 +82,16 @@ class BannerDetailView extends StatelessWidget {
                   ? GestureDetector(
                       onTap: () => _openImageViewer(
                         context,
-                        ['https://www.salhly.lareenmedco.com/storage/${banner.image}'],
+                        [banner.fullImageUrl],
                         0,
                       ),
                       child: CachedNetworkImage(
-                        imageUrl:
-                            'https://www.salhly.lareenmedco.com/storage/${banner.image}',
+                        imageUrl: banner.fullImageUrl,
+                        cacheKey: banner.fullImageUrl,
                         fit: BoxFit.cover,
+                        fadeInDuration: const Duration(milliseconds: 150),
+                        fadeOutDuration: const Duration(milliseconds: 150),
+                        useOldImageOnUrlChange: true,
                         placeholder: (c, s) => Center(
                           child: CircularProgressIndicator(color: AppColors.four),
                         ),

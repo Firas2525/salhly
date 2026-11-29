@@ -47,10 +47,10 @@ class WorkerProfileView extends StatelessWidget {
           final hasImage = image != null && image.isNotEmpty;
           final imageUrl = hasImage
               ? (image.contains('http')
-                  ? image
-                  : (image.contains('storage')
-                      ? 'https://www.salhly.lareenmedco.com/$image'
-                      : 'https://www.salhly.lareenmedco.com/storage/$image'))
+                    ? image
+                    : (image.contains('storage')
+                          ? 'https://www.salhly.lareenmedco.com/$image'
+                          : 'https://www.salhly.lareenmedco.com/storage/$image'))
               : '';
 
           return RefreshIndicator(
@@ -169,7 +169,8 @@ class WorkerProfileView extends StatelessWidget {
                               onTap: () {
                                 showConfirmDialog(
                                   title: 'تسجيل خروج',
-                                  middleText: 'هل أنت متأكد من تسجيل الخروج من حساب الفني؟',
+                                  middleText:
+                                      'هل أنت متأكد من تسجيل الخروج من حساب الفني؟',
                                   onConfirm: () => ctrl.logout(),
                                   onCancel: () {},
                                   confirmText: 'تسجيل خروج',
@@ -223,7 +224,7 @@ class WorkerProfileView extends StatelessWidget {
                         // App Version
                         Center(
                           child: Text(
-                            'تطبيق صلحلي للفنيين • الإصدار 1.0.0',
+                            'تطبيق صلحلي للفنيين • الإصدار 1.0.3',
                             style: GoogleFonts.cairo(
                               fontSize: 12,
                               color: const Color(0xFF94A3B8),
@@ -251,10 +252,7 @@ class WorkerProfileView extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topRight,
           end: Alignment.bottomLeft,
-          colors: [
-            Colors.blue.shade600,
-            Colors.blue.shade800,
-          ],
+          colors: [Colors.blue.shade600, Colors.blue.shade800],
         ),
         borderRadius: const BorderRadius.only(
           bottomLeft: Radius.circular(30),
@@ -307,11 +305,7 @@ class WorkerProfileView extends StatelessWidget {
                   color: Color(0xFF10B981),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
-                  Icons.check,
-                  size: 14,
-                  color: Colors.white,
-                ),
+                child: const Icon(Icons.check, size: 14, color: Colors.white),
               ),
             ],
           ),
@@ -352,9 +346,7 @@ class WorkerProfileView extends StatelessWidget {
             decoration: BoxDecoration(
               color: Colors.white.withOpacity(0.2),
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: Colors.white.withOpacity(0.3),
-              ),
+              border: Border.all(color: Colors.white.withOpacity(0.3)),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -412,7 +404,7 @@ class WorkerProfileView extends StatelessWidget {
               _buildStatItem(
                 label: 'قيد الانتظار',
                 count: ctrl.pendingCount,
-                color: const Color(0xFFD97706),
+                color: const Color(0xFF4B6CF7),
                 icon: Icons.hourglass_top_rounded,
               ),
               _buildVerticalDivider(),
@@ -468,11 +460,7 @@ class WorkerProfileView extends StatelessWidget {
   }
 
   Widget _buildVerticalDivider() {
-    return Container(
-      width: 1,
-      height: 36,
-      color: const Color(0xFFE2E8F0),
-    );
+    return Container(width: 1, height: 36, color: const Color(0xFFE2E8F0));
   }
 
   Widget _buildMenuCard(List<Widget> children) {

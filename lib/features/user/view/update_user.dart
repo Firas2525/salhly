@@ -14,8 +14,9 @@ import 'widgets/BuildTextFormField.dart';
 
 class UpdateUser extends StatefulWidget {
   final UserModel? userData;
+  final bool isFromNav;
 
-  const UpdateUser({super.key, this.userData});
+  const UpdateUser({super.key, this.userData, this.isFromNav = false});
 
   @override
   State<UpdateUser> createState() => _UpdateUserState();
@@ -44,70 +45,37 @@ class _UpdateUserState extends State<UpdateUser> {
     final width = size.width;
     final canPop = Navigator.of(context).canPop();
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
-      appBar: AppBar(
-        elevation: 4,
-        shadowColor: Colors.blue.withOpacity(0.25),
-        backgroundColor: Colors.blue,
-        surfaceTintColor: Colors.transparent,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(
-            bottom: Radius.circular(24),
+    return PopScope(
+      canPop: !widget.isFromNav,
+      child: Scaffold(
+        backgroundColor: const Color(0xFFF8FAFC),
+        appBar: AppBar(
+          elevation: 0,
+          shadowColor: Colors.transparent,
+          backgroundColor: Colors.blue,
+          surfaceTintColor: Colors.transparent,
+          automaticallyImplyLeading: false,
+          centerTitle: true,
+          title: Text(
+            'حسابي',
+            style: GoogleFonts.cairo(
+              color: Colors.white,
+              fontWeight: FontWeight.w800,
+              fontSize: 17,
+            ),
           ),
-        ),
-        centerTitle: true,
-        title: Text(
-          'حسابي',
-          style: GoogleFonts.cairo(
-            color: Colors.white,
-            fontWeight: FontWeight.w800,
-            fontSize: 17,
-          ),
-        ),
-        leadingWidth: 70,
-        leading: canPop
-            ? Padding(
-                padding: const EdgeInsets.all(8.0),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: BackdropFilter(
-                    filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.18),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: Colors.white.withOpacity(0.3),
-                        ),
-                      ),
-                      child: IconButton(
-                        icon: const Icon(
-                          Icons.arrow_back_ios_new_rounded,
-                          color: Colors.white,
-                          size: 18,
-                        ),
-                        onPressed: () => Navigator.of(context).pop(),
-                      ),
-                    ),
+          leading: (!widget.isFromNav && canPop)
+              ? IconButton(
+                  icon: const Icon(
+                    Icons.arrow_back_ios_new_rounded,
+                    color: Colors.white,
+                    size: 20,
                   ),
-                ),
-              )
-            : Padding(
-                padding: const EdgeInsets.only(right: 12.0),
-                child: GestureDetector(
-                  onTap: () => Get.to(() => const AboutContactView()),
-                  child: Center(
-                    child: SizedBox(
-                      height: 38,
-                      width: 38,
-                      child: AnimatedLogo(assetPath: ImgAsset.whiteLogo),
-                    ),
-                  ),
-                ),
-              ),
-        actions: const [],
-      ),
+                  onPressed: () => Navigator.of(context).pop(),
+                )
+              : null,
+          actions: const [],
+        ),
       body: GetBuilder<UserController>(
         builder: (controller) {
           if (controller.isLoading) {
@@ -123,15 +91,22 @@ class _UpdateUserState extends State<UpdateUser> {
             builder: (context, constraints) {
               return SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 20.0),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24.0,
+                  vertical: 20.0,
+                ),
                 child: ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: constraints.maxHeight - 40),
+                  constraints: BoxConstraints(
+                    minHeight: constraints.maxHeight - 40,
+                  ),
                   child: IntrinsicHeight(
                     child: Form(
                       key: _formKey,
                       child: Column(
                         children: [
-                          SizedBox(height: MediaQuery.sizeOf(context).height*0.15,),
+                          SizedBox(
+                            height: MediaQuery.sizeOf(context).height * 0.15,
+                          ),
                           Container(
                             width: 110,
                             height: 110,
@@ -206,13 +181,18 @@ class _UpdateUserState extends State<UpdateUser> {
                             child: Container(
                               height: 52,
                               decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  colors: [AppColors.four, AppColors.four],
+                                gradient: const LinearGradient(
+                                  colors: [
+                                    Color(0xFF2196F3),
+                                    Color(0xFF0284C7),
+                                  ],
                                 ),
                                 borderRadius: BorderRadius.circular(14),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: AppColors.four.withOpacity(0.25),
+                                    color: const Color(
+                                      0xFF0284C7,
+                                    ).withOpacity(0.30),
                                     blurRadius: 12,
                                     offset: const Offset(0, 4),
                                   ),
@@ -242,6 +222,7 @@ class _UpdateUserState extends State<UpdateUser> {
           );
         },
       ),
-    );
+    ),
+  );
   }
 }

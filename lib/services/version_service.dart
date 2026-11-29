@@ -5,7 +5,7 @@ import '../app.dart';
 import '../core/utils/app_api.dart';
 
 class VersionService {
-  static const String _currentVersion = '1.0.0+1';
+  static const String _currentVersion = '1.0.3+12';
 
   static Future<Map<String, dynamic>> checkVersion() async {
     try {
@@ -97,54 +97,45 @@ class VersionService {
           );
 
           if (appVersion != null && appVersion.trim().isNotEmpty) {
-            // Keep full version string with build number for comparison
             String fullVersion = appVersion.trim();
-            print('[VersionService] 📌 الإصدار من API: $fullVersion');
-            print(
-              '[VersionService] 🔄 المقارنة: API=$fullVersion vs Current=$_currentVersion',
-            );
 
-            bool versionMatches = fullVersion == _currentVersion;
-            print('[VersionService] ✓ تطابق الإصدار: $versionMatches');
+            final int cmp = compareVersions(_currentVersion, fullVersion);
+            final bool isCurrentUpToDate = cmp >= 0;
 
-            // New Logic:
-            // If force == 1 (optional): Check version compatibility
-            //   - If version matches: Allow entry
-            //   - If version doesn't match: Show update screen
-            // If force == 0 (mandatory): Allow entry directly without version check
+            print("\n================== Response [App Version API] ==================");
+            print("Status Code: ${response.statusCode}");
+            print("Response Body:\n$responseData");
+            print("Backend Required Version: $fullVersion");
+            print("App Current Version: $_currentVersion");
+            print("Is App Up to Date (Current >= Backend): $isCurrentUpToDate (cmp: $cmp)");
+            print("================================================================\n");
 
+            // If current app version is equal to or newer than API version -> No update needed!
+            if (isCurrentUpToDate) {
+              print('[VersionService] ✅ الإصدار الحالي أحدث أو مساوٍ لإصدار الخادم - السماح بالدخول');
+              print('═' * 60);
+              return {
+                'success': true,
+                'shouldUpdate': false,
+                'reason': 'الإصدار الحالي أحدث أو مساوٍ لإصدار الخادم',
+                'android_link': androidLink,
+                'ios_link': iosLink,
+              };
+            }
+
+            // If current app version is strictly older than backend version:
             if (forceFlag == 1) {
-              // Optional update - check version compatibility
-              print(
-                '[VersionService] 📌 التحديث اختياري (force=1) - فحص التوافق',
-              );
-
-              if (versionMatches) {
-                print('[VersionService] ✅ الإصدارات متطابقة - السماح بالدخول');
-                print('═' * 60);
-                return {
-                  'success': true,
-                  'shouldUpdate': false,
-                  'reason': 'الإصدارات متطابقة - السماح بالدخول',
-                  'android_link': androidLink,
-                  'ios_link': iosLink,
-                };
-              } else {
-                print(
-                  '[VersionService] ⚠️  الإصدارات غير متطابقة - عرض صفحة التحديث',
-                );
-                print('═' * 60);
-                return {
-                  'success': true,
-                  'shouldUpdate': true,
-                  'reason':
-                      'عدم تطابق الإصدار (API=$fullVersion, Current=$_currentVersion)',
-                  'android_link': androidLink,
-                  'ios_link': iosLink,
-                };
-              }
+              print('[VersionService] ⚠️ الإصدار الحالي أقدم من المطلوب - عرض صفحة التحديث');
+              print('═' * 60);
+              return {
+                'success': true,
+                'shouldUpdate': true,
+                'reason':
+                    'الإصدار الحالي أقدم من المطلوب (API=$fullVersion, Current=$_currentVersion)',
+                'android_link': androidLink,
+                'ios_link': iosLink,
+              };
             } else if (forceFlag == 0) {
-              // Mandatory update - allow entry directly without version check
               print(
                 '[VersionService] 📌 التحديث إجباري (force=0) - السماح بالدخول مباشرة بدون فحص',
               );
@@ -158,35 +149,16 @@ class VersionService {
                 'ios_link': iosLink,
               };
             } else {
-              // Unknown force flag - treat as optional
-              print(
-                '[VersionService] ⚠️  علم التحديث غير معروف: $forceFlag - التعامل كاختياري',
-              );
-
-              if (versionMatches) {
-                print('[VersionService] ✅ الإصدارات متطابقة - السماح بالدخول');
-                print('═' * 60);
-                return {
-                  'success': true,
-                  'shouldUpdate': false,
-                  'reason': 'الإصدارات متطابقة - السماح بالدخول',
-                  'android_link': androidLink,
-                  'ios_link': iosLink,
-                };
-              } else {
-                print(
-                  '[VersionService] ⚠️  الإصدارات غير متطابقة - عرض صفحة التحديث',
-                );
-                print('═' * 60);
-                return {
-                  'success': true,
-                  'shouldUpdate': true,
-                  'reason':
-                      'عدم تطابق الإصدار (API=$fullVersion, Current=$_currentVersion)',
-                  'android_link': androidLink,
-                  'ios_link': iosLink,
-                };
-              }
+              print('[VersionService] ⚠️ الإصدار الحالي أقدم من المطلوب - عرض صفحة التحديث');
+              print('═' * 60);
+              return {
+                'success': true,
+                'shouldUpdate': true,
+                'reason':
+                    'الإصدار الحالي أقدم من المطلوب (API=$fullVersion, Current=$_currentVersion)',
+                'android_link': androidLink,
+                'ios_link': iosLink,
+              };
             }
           } else {
             print('[VersionService] ❌ لا يوجد إصدار في استجابة API');
@@ -233,5 +205,38 @@ class VersionService {
       return 'https://apps.apple.com/app/salhly/id1234567890';
     }
     return '';
+  }
+
+  /// Compares two version strings (e.g. "1.0.3+12" and "1.0.0+1").
+  /// Returns:
+  ///  > 0 if v1 > v2 (v1 is newer)
+  /// == 0 if v1 == v2 (same version)
+  ///  < 0 if v1 < v2 (v1 is older)
+  static int compareVersions(String v1, String v2) {
+    try {
+      final parts1 = v1.trim().split('+');
+      final parts2 = v2.trim().split('+');
+
+      final vParts1 = parts1[0].split('.').map((e) => int.tryParse(e) ?? 0).toList();
+      final vParts2 = parts2[0].split('.').map((e) => int.tryParse(e) ?? 0).toList();
+
+      while (vParts1.length < 3) vParts1.add(0);
+      while (vParts2.length < 3) vParts2.add(0);
+
+      for (int i = 0; i < 3; i++) {
+        if (vParts1[i] > vParts2[i]) return 1;
+        if (vParts1[i] < vParts2[i]) return -1;
+      }
+
+      final build1 = parts1.length > 1 ? (int.tryParse(parts1[1]) ?? 0) : 0;
+      final build2 = parts2.length > 1 ? (int.tryParse(parts2[1]) ?? 0) : 0;
+
+      if (build1 > build2) return 1;
+      if (build1 < build2) return -1;
+
+      return 0;
+    } catch (_) {
+      return v1.compareTo(v2);
+    }
   }
 }

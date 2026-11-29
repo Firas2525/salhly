@@ -352,6 +352,11 @@ class _ExchangePieceViewState extends State<ExchangePieceView> {
       var response = await request.send();
       var responseData = await response.stream.bytesToString();
 
+      print("\n================== Response [Create Exchange Piece Order] ==================");
+      print("Status Code: ${response.statusCode}");
+      print("Response Body:\n$responseData");
+      print("============================================================================\n");
+
       dynamic data;
       try {
         data = jsonDecode(responseData);
