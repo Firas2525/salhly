@@ -26,10 +26,45 @@ class HomeWorkerView extends StatefulWidget {
   State<HomeWorkerView> createState() => _HomeWorkerViewState();
 }
 
-class _HomeWorkerViewState extends State<HomeWorkerView> {
-  final controller = Get.put(HomeWorkerController());
+class _HomeWorkerViewState extends State<HomeWorkerView>
+    with WidgetsBindingObserver {
+  late final HomeWorkerController controller;
   int _currentIndex = 0;
   final Set<int> _expandedIds = {};
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    controller = Get.isRegistered<HomeWorkerController>()
+        ? Get.find<HomeWorkerController>()
+        : Get.put(HomeWorkerController());
+    controller.startAutoRefresh();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        controller.refreshAllOrders(silent: true);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      controller.refreshAllOrders(silent: true);
+      controller.startAutoRefresh();
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.detached) {
+      controller.stopAutoRefresh();
+    }
+  }
 
   void _toggleExpand(int id) {
     setState(() {
@@ -114,6 +149,7 @@ class _HomeWorkerViewState extends State<HomeWorkerView> {
         setState(() {
           _currentIndex = index;
         });
+        controller.refreshAllOrders(silent: true);
       },
       behavior: HitTestBehavior.opaque,
       child: AnimatedContainer(
@@ -170,7 +206,10 @@ class _HomeWorkerViewState extends State<HomeWorkerView> {
         actions: [
           IconButton(
             tooltip: 'تسجيل صيانة خارجية',
-            onPressed: () => Get.to(() => const CreateWorkerMaintenanceView()),
+            onPressed: () async {
+              await Get.to(() => const CreateWorkerMaintenanceView());
+              controller.refreshAllOrders(silent: true);
+            },
             icon: const Icon(
               Icons.add_task_rounded,
               color: Colors.white,
@@ -179,7 +218,10 @@ class _HomeWorkerViewState extends State<HomeWorkerView> {
           ),
           IconButton(
             tooltip: 'الإشعارات',
-            onPressed: () => Get.to(() => const NotificationsPage()),
+            onPressed: () async {
+              await Get.to(() => const NotificationsPage());
+              controller.refreshAllOrders(silent: true);
+            },
             icon: const Icon(
               Icons.notifications_outlined,
               color: Colors.white,
@@ -255,7 +297,7 @@ class _HomeWorkerViewState extends State<HomeWorkerView> {
                 child: RefreshIndicator(
                   color: Colors.blue,
                   backgroundColor: Colors.white,
-                  onRefresh: () => ctrl.refreshAllOrders(),
+                  onRefresh: () => ctrl.refreshAllOrders(silent: true),
                   child: ctrl.isLoading
                       ? ListView.builder(
                           physics: const AlwaysScrollableScrollPhysics(),
@@ -379,8 +421,10 @@ class _HomeWorkerViewState extends State<HomeWorkerView> {
             child: OrderActionButton(
               label: 'تفاصيل وإنهاء الطلب',
               icon: Icons.arrow_outward_rounded,
-              onPressed: () =>
-                  Get.to(() => OrderDetailWorkerView(order: order)),
+              onPressed: () async {
+                await Get.to(() => OrderDetailWorkerView(order: order));
+                ctrl.refreshAllOrders(silent: true);
+              },
             ),
           ),
           const SizedBox(width: 8),
@@ -408,7 +452,10 @@ class _HomeWorkerViewState extends State<HomeWorkerView> {
         child: OrderActionButton(
           label: 'عرض التقرير',
           icon: Icons.description_rounded,
-          onPressed: () => Get.to(() => OrderDetailWorkerView(order: order)),
+          onPressed: () async {
+            await Get.to(() => OrderDetailWorkerView(order: order));
+            ctrl.refreshAllOrders(silent: true);
+          },
         ),
       );
     }

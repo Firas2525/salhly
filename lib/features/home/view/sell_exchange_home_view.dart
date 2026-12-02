@@ -11,6 +11,7 @@ import 'package:salhly/features/home/view/about_contact_view.dart';
 import 'package:salhly/features/home/widgets/animated_logo.dart';
 import 'package:salhly/features/notifications/view/notifications_page.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:salhly/services/exchange_rate_service.dart';
 
 import '../controller/home_controller.dart';
 import '../model/offer_model.dart';
@@ -27,6 +28,19 @@ class SellExchangeHomeView extends StatefulWidget {
 }
 
 class _SellExchangeHomeViewState extends State<SellExchangeHomeView> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (Get.isRegistered<HomeController>()) {
+        final ctrl = Get.find<HomeController>();
+        if (ctrl.usdSypRate == null) {
+          ctrl.getExchangeRate();
+        }
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return GetBuilder<HomeController>(
@@ -170,6 +184,140 @@ class _SellExchangeHomeViewState extends State<SellExchangeHomeView> {
                   ),
                 ),
 
+                // Exchange Rate Pill for Used Products
+                if (controller.usdSypRate != null)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 9,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: const Color(0xFFDBEAFE),
+                            width: 1.2,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(0xFF0284C7).withOpacity(0.06),
+                              blurRadius: 10,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 32,
+                              height: 32,
+                              decoration: BoxDecoration(
+                                gradient: const LinearGradient(
+                                  colors: [
+                                    Color(0xFF2196F3),
+                                    Color(0xFF0284C7),
+                                  ],
+                                ),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: const Icon(
+                                Icons.currency_exchange_rounded,
+                                size: 17,
+                                color: Colors.white,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerRight,
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      'سعر الصرف:',
+                                      style: GoogleFonts.cairo(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: const Color(0xFF64748B),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Directionality(
+                                      textDirection: TextDirection.ltr,
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 6,
+                                              vertical: 1.5,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: const Color(0xFF0284C7)
+                                                  .withOpacity(0.1),
+                                              borderRadius:
+                                                  BorderRadius.circular(6),
+                                            ),
+                                            child: Text(
+                                              '1 \$',
+                                              style: GoogleFonts.cairo(
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w900,
+                                                color: const Color(0xFF0284C7),
+                                                height: 1.2,
+                                              ),
+                                            ),
+                                          ),
+                                          const Padding(
+                                            padding: EdgeInsets.symmetric(
+                                              horizontal: 5,
+                                            ),
+                                            child: Icon(
+                                              Icons.arrow_forward_rounded,
+                                              size: 13,
+                                              color: Color(0xFF94A3B8),
+                                            ),
+                                          ),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 7,
+                                              vertical: 1.5,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: const Color(0xFFECFDF5),
+                                              borderRadius:
+                                                  BorderRadius.circular(6),
+                                              border: Border.all(
+                                                color: const Color(0xFFA7F3D0),
+                                              ),
+                                            ),
+                                            child: Text(
+                                              '${ExchangeRateService.formatRateValue(controller.usdSypRate!)} ل.س',
+                                              style: GoogleFonts.cairo(
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w900,
+                                                color: const Color(0xFF047857),
+                                                height: 1.2,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+
                 // 4. Products Grid or Empty State
                 if (controller.exchangeOffers.isEmpty)
                   SliverFillRemaining(
@@ -224,12 +372,15 @@ class _SellExchangeHomeViewState extends State<SellExchangeHomeView> {
                         crossAxisCount: 2,
                         mainAxisSpacing: 14,
                         crossAxisSpacing: 12,
-                        mainAxisExtent: 210,
+                        mainAxisExtent: 230,
                       ),
                       delegate: SliverChildBuilderDelegate(
                         (context, index) {
                           final offer = controller.exchangeOffers[index];
-                          return _UsedProductCard(offer: offer);
+                          return _UsedProductCard(
+                            offer: offer,
+                            usdSypRate: controller.usdSypRate,
+                          );
                         },
                         childCount: controller.exchangeOffers.length,
                       ),
@@ -473,12 +624,19 @@ class _SellExchangeHomeViewState extends State<SellExchangeHomeView> {
 
 
 class _UsedProductCard extends StatelessWidget {
-  const _UsedProductCard({required this.offer});
+  const _UsedProductCard({
+    required this.offer,
+    this.usdSypRate,
+  });
 
   final Offer offer;
+  final double? usdSypRate;
 
   @override
   Widget build(BuildContext context) {
+    final usdPriceText = ExchangeRateService.formatUsdPrice(offer.newPrice);
+    final sypPriceText =
+        ExchangeRateService.formatSypFromUsd(offer.newPrice, usdSypRate);
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -637,18 +795,18 @@ class _UsedProductCard extends StatelessWidget {
                       ),
                     ),
 
-                  // Floating Glass Price Pill on Image Bottom-Left (Modern Glowing Sapphire Glass)
+                  // Floating Sapphire Glass USD Price Pill on Image Bottom-Left
                   Positioned(
-                    bottom: 8,
-                    left: 8,
+                    bottom: 7,
+                    left: 7,
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(10),
                       child: BackdropFilter(
                         filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
                         child: Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 4,
+                            horizontal: 9,
+                            vertical: 3.5,
                           ),
                           decoration: BoxDecoration(
                             gradient: const LinearGradient(
@@ -661,31 +819,35 @@ class _UsedProductCard extends StatelessWidget {
                             ),
                             borderRadius: BorderRadius.circular(10),
                             border: Border.all(
-                              color: Colors.white.withOpacity(0.4),
+                              color: Colors.white.withOpacity(0.45),
                               width: 1,
                             ),
                             boxShadow: [
                               BoxShadow(
-                                color: const Color(0xFF1D4ED8).withOpacity(0.38),
+                                color:
+                                    const Color(0xFF1D4ED8).withOpacity(0.38),
                                 blurRadius: 8,
                                 offset: const Offset(0, 2),
                               ),
                             ],
                           ),
-                          child: Text(
-                            offer.newPrice,
-                            style: GoogleFonts.cairo(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w900,
-                              fontSize: 12,
-                              height: 1.2,
-                              shadows: [
-                                Shadow(
-                                  color: Colors.black.withOpacity(0.3),
-                                  blurRadius: 3,
-                                  offset: const Offset(0, 1),
-                                ),
-                              ],
+                          child: Directionality(
+                            textDirection: TextDirection.ltr,
+                            child: Text(
+                              usdPriceText,
+                              style: GoogleFonts.cairo(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w900,
+                                fontSize: 12,
+                                height: 1.2,
+                                shadows: [
+                                  Shadow(
+                                    color: Colors.black.withOpacity(0.28),
+                                    blurRadius: 3,
+                                    offset: const Offset(0, 1),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
@@ -695,10 +857,10 @@ class _UsedProductCard extends StatelessWidget {
                 ],
               ),
 
-              // 2. Card Content (Anchored to the very bottom)
+              // 2. Card Content (Title, Description, SYP Price Pill & Actions)
               Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(9, 7, 9, 9),
+                  padding: const EdgeInsets.fromLTRB(9, 7, 9, 8),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -722,7 +884,7 @@ class _UsedProductCard extends StatelessWidget {
                                     fontWeight: FontWeight.bold,
                                     fontSize: 12.5,
                                     color: const Color(0xFF0F172A),
-                                    height: 1.25,
+                                    height: 1.2,
                                   ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -738,7 +900,7 @@ class _UsedProductCard extends StatelessWidget {
                             children: [
                               Icon(
                                 Icons.notes_rounded,
-                                size: 13,
+                                size: 12.5,
                                 color: Colors.grey.shade500,
                               ),
                               const SizedBox(width: 4),
@@ -748,7 +910,7 @@ class _UsedProductCard extends StatelessWidget {
                                   style: GoogleFonts.cairo(
                                     color: const Color(0xFF64748B),
                                     fontSize: 10.5,
-                                    height: 1.25,
+                                    height: 1.2,
                                   ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -756,14 +918,51 @@ class _UsedProductCard extends StatelessWidget {
                               ),
                             ],
                           ),
-                        ],
-                      ),
 
-                      // Divider line before action buttons
-                      Container(
-                        height: 1,
-                        margin: const EdgeInsets.symmetric(vertical: 4),
-                        color: const Color(0xFFE2E8F0).withOpacity(0.8),
+                          if (sypPriceText != null) ...[
+                            const SizedBox(height: 5),
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFECFDF5),
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(
+                                  color: const Color(0xFFA7F3D0),
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.payments_outlined,
+                                    size: 12,
+                                    color: Color(0xFF059669),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Expanded(
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      alignment: Alignment.centerRight,
+                                      child: Text(
+                                        sypPriceText,
+                                        maxLines: 1,
+                                        style: GoogleFonts.cairo(
+                                          color: const Color(0xFF047857),
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 10.5,
+                                          height: 1.15,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
 
                       // 3. Action Buttons (Call & WhatsApp)

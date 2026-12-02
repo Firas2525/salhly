@@ -13,6 +13,7 @@ import 'package:salhly/features/home/widgets/animated_logo.dart';
 import 'package:salhly/features/notifications/view/notifications_page.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:salhly/core/utils/assets_manager.dart';
+import 'package:salhly/services/exchange_rate_service.dart';
 
 enum OfferFilterType { all, available, sold }
 
@@ -42,7 +43,11 @@ class _AllOffersViewState extends State<AllOffersView> {
   @override
   void initState() {
     super.initState();
-    _loadOffers();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _loadOffers();
+      }
+    });
   }
 
   @override
@@ -52,6 +57,9 @@ class _AllOffersViewState extends State<AllOffersView> {
   }
 
   Future<void> _loadOffers({bool force = false}) async {
+    if (force || controller.usdSypRate == null) {
+      controller.getExchangeRate();
+    }
     if (force) {
       if (widget.useExchangeOffers) {
         await controller.getExchangeOffers();
@@ -147,13 +155,17 @@ class _AllOffersViewState extends State<AllOffersView> {
                     actions: const [],
                   ),
 
-                // 2. Search & Filter Bar Section below Header
+                // 2. Exchange Rate Banner + Search & Filter Bar Section below Header
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
+                        // Exchange Rate Banner
+                        _buildExchangeRateBanner(homeCtrl),
+                        const SizedBox(height: 10),
+
                         // Search Box
                         Container(
                           height: 44,
@@ -290,12 +302,15 @@ class _AllOffersViewState extends State<AllOffersView> {
                         crossAxisCount: 2,
                         mainAxisSpacing: 14,
                         crossAxisSpacing: 12,
-                        mainAxisExtent: 210,
+                        mainAxisExtent: 230,
                       ),
                       delegate: SliverChildBuilderDelegate(
                         (context, index) {
                           final offer = filteredOffers[index];
-                          return _GeniusVibrantOfferCard(offer: offer);
+                          return _GeniusVibrantOfferCard(
+                            offer: offer,
+                            usdSypRate: homeCtrl.usdSypRate,
+                          );
                         },
                         childCount: filteredOffers.length,
                       ),
@@ -308,6 +323,194 @@ class _AllOffersViewState extends State<AllOffersView> {
       );
     },
   );
+  }
+
+  Widget _buildExchangeRateBanner(HomeController homeCtrl) {
+    final rate = homeCtrl.usdSypRate;
+    final formattedRate =
+        rate != null ? ExchangeRateService.formatRateValue(rate) : null;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFDBEAFE), width: 1.2),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF0284C7).withOpacity(0.08),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFF2196F3), Color(0xFF0284C7)],
+                begin: Alignment.topRight,
+                end: Alignment.bottomLeft,
+              ),
+              borderRadius: BorderRadius.circular(12),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF0284C7).withOpacity(0.28),
+                  blurRadius: 6,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: const Icon(
+              Icons.currency_exchange_rounded,
+              color: Colors.white,
+              size: 19,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 6,
+                      height: 6,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFF16A34A),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 5),
+                    Flexible(
+                      child: Text(
+                        'سعر الصرف اليوم • ليرة سورية جديدة',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.cairo(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF64748B),
+                          height: 1.2,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                if (formattedRate != null)
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Directionality(
+                      textDirection: TextDirection.ltr,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 1.5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF0284C7).withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(7),
+                            ),
+                            child: Text(
+                              '1 \$',
+                              style: GoogleFonts.cairo(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w900,
+                                color: const Color(0xFF0284C7),
+                                height: 1.2,
+                              ),
+                            ),
+                          ),
+                          const Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 6),
+                            child: Icon(
+                              Icons.arrow_forward_rounded,
+                              size: 14,
+                              color: Color(0xFF94A3B8),
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 1.5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFECFDF5),
+                              borderRadius: BorderRadius.circular(7),
+                              border: Border.all(
+                                color: const Color(0xFFA7F3D0),
+                              ),
+                            ),
+                            child: Text(
+                              '$formattedRate ل.س',
+                              style: GoogleFonts.cairo(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w900,
+                                color: const Color(0xFF047857),
+                                height: 1.2,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                else
+                  Text(
+                    homeCtrl.isLoadingExchangeRate
+                        ? 'جارٍ تحديث سعر الصرف...'
+                        : 'سعر الصرف غير متوفر حالياً',
+                    style: GoogleFonts.cairo(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: const Color(0xFF64748B),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 6),
+          Material(
+            color: const Color(0xFFF1F5F9),
+            borderRadius: BorderRadius.circular(10),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(10),
+              onTap: homeCtrl.isLoadingExchangeRate
+                  ? null
+                  : () => homeCtrl.getExchangeRate(),
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: homeCtrl.isLoadingExchangeRate
+                    ? const SizedBox(
+                        width: 15,
+                        height: 15,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Color(0xFF0284C7),
+                        ),
+                      )
+                    : const Icon(
+                        Icons.refresh_rounded,
+                        size: 17,
+                        color: Color(0xFF0284C7),
+                      ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _buildFilterChip({
@@ -449,11 +652,18 @@ class _AllOffersViewState extends State<AllOffersView> {
 // =========================================================================
 class _GeniusVibrantOfferCard extends StatelessWidget {
   final Offer offer;
+  final double? usdSypRate;
 
-  const _GeniusVibrantOfferCard({required this.offer});
+  const _GeniusVibrantOfferCard({
+    required this.offer,
+    this.usdSypRate,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final usdPriceText = ExchangeRateService.formatUsdPrice(offer.newPrice);
+    final sypPriceText =
+        ExchangeRateService.formatSypFromUsd(offer.newPrice, usdSypRate);
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -612,18 +822,18 @@ class _GeniusVibrantOfferCard extends StatelessWidget {
                       ),
                     ),
 
-                  // Floating Glass Price Pill on Image Bottom-Left (Modern Glowing Sapphire Glass)
+                  // Floating Sapphire Glass USD Price Pill on Image Bottom-Left
                   Positioned(
-                    bottom: 8,
-                    left: 8,
+                    bottom: 7,
+                    left: 7,
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(10),
                       child: BackdropFilter(
                         filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
                         child: Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 4,
+                            horizontal: 9,
+                            vertical: 3.5,
                           ),
                           decoration: BoxDecoration(
                             gradient: const LinearGradient(
@@ -636,31 +846,35 @@ class _GeniusVibrantOfferCard extends StatelessWidget {
                             ),
                             borderRadius: BorderRadius.circular(10),
                             border: Border.all(
-                              color: Colors.white.withOpacity(0.4),
+                              color: Colors.white.withOpacity(0.45),
                               width: 1,
                             ),
                             boxShadow: [
                               BoxShadow(
-                                color: const Color(0xFF1D4ED8).withOpacity(0.38),
+                                color:
+                                    const Color(0xFF1D4ED8).withOpacity(0.38),
                                 blurRadius: 8,
                                 offset: const Offset(0, 2),
                               ),
                             ],
                           ),
-                          child: Text(
-                            offer.newPrice,
-                            style: GoogleFonts.cairo(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w900,
-                              fontSize: 12,
-                              height: 1.2,
-                              shadows: [
-                                Shadow(
-                                  color: Colors.black.withOpacity(0.3),
-                                  blurRadius: 3,
-                                  offset: const Offset(0, 1),
-                                ),
-                              ],
+                          child: Directionality(
+                            textDirection: TextDirection.ltr,
+                            child: Text(
+                              usdPriceText,
+                              style: GoogleFonts.cairo(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w900,
+                                fontSize: 12,
+                                height: 1.2,
+                                shadows: [
+                                  Shadow(
+                                    color: Colors.black.withOpacity(0.28),
+                                    blurRadius: 3,
+                                    offset: const Offset(0, 1),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
@@ -670,10 +884,10 @@ class _GeniusVibrantOfferCard extends StatelessWidget {
                 ],
               ),
 
-              // 2. Card Content (Anchored to the very bottom)
+              // 2. Card Content (Title, Description, SYP Price Pill & Actions)
               Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(9, 7, 9, 9),
+                  padding: const EdgeInsets.fromLTRB(9, 7, 9, 8),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -697,7 +911,7 @@ class _GeniusVibrantOfferCard extends StatelessWidget {
                                     fontWeight: FontWeight.bold,
                                     fontSize: 12.5,
                                     color: const Color(0xFF0F172A),
-                                    height: 1.25,
+                                    height: 1.2,
                                   ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -713,7 +927,7 @@ class _GeniusVibrantOfferCard extends StatelessWidget {
                             children: [
                               Icon(
                                 Icons.notes_rounded,
-                                size: 13,
+                                size: 12.5,
                                 color: Colors.grey.shade500,
                               ),
                               const SizedBox(width: 4),
@@ -723,7 +937,7 @@ class _GeniusVibrantOfferCard extends StatelessWidget {
                                   style: GoogleFonts.cairo(
                                     color: const Color(0xFF64748B),
                                     fontSize: 10.5,
-                                    height: 1.25,
+                                    height: 1.2,
                                   ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -731,14 +945,51 @@ class _GeniusVibrantOfferCard extends StatelessWidget {
                               ),
                             ],
                           ),
-                        ],
-                      ),
 
-                      // Divider line before action buttons
-                      Container(
-                        height: 1,
-                        margin: const EdgeInsets.symmetric(vertical: 4),
-                        color: const Color(0xFFE2E8F0).withOpacity(0.8),
+                          if (sypPriceText != null) ...[
+                            const SizedBox(height: 5),
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFECFDF5),
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(
+                                  color: const Color(0xFFA7F3D0),
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.payments_outlined,
+                                    size: 12,
+                                    color: Color(0xFF059669),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Expanded(
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      alignment: Alignment.centerRight,
+                                      child: Text(
+                                        sypPriceText,
+                                        maxLines: 1,
+                                        style: GoogleFonts.cairo(
+                                          color: const Color(0xFF047857),
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 10.5,
+                                          height: 1.15,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
 
                       // 3. Action Buttons (Call & WhatsApp)

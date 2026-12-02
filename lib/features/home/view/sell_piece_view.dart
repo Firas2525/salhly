@@ -639,7 +639,7 @@ class _SellPieceViewState extends State<SellPieceView> {
           _buildInputField(
             controller: _nameController,
             label: 'اسم ونوع القطعة',
-            hint: 'مثال: كمبروسر مكيف، موتور غسالة...',
+            hint: 'مثال: براد، غسالة، فرن، مكيف',
             icon: Icons.sell_outlined,
             primaryColor: primaryColor,
             validator: (v) => (v == null || v.trim().isEmpty)

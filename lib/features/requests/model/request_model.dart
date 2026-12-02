@@ -77,8 +77,13 @@ class RequestFile {
   }
 
   String get fullUrl {
+    if (filePath.startsWith('http://') || filePath.startsWith('https://')) {
+      return filePath;
+    }
     final base = AppApi.baseUrl.replaceFirst('/api', '');
-    return '$base/storage/$filePath';
+    final clean = filePath.startsWith('/') ? filePath.substring(1) : filePath;
+    if (clean.startsWith('storage/')) return '$base/$clean';
+    return '$base/storage/$clean';
   }
 
   bool get isImage {
@@ -270,16 +275,44 @@ class RequestModel {
       description: json['description']?.toString() ?? "",
       status: json['status']?.toString() ?? "",
       paymentProcessed: paymentProcessed,
-      service: json['service'] != null ? ServiceModel.fromJson(json['service']) : null,
-      subService: json['sub_service'] != null ? SubServiceModel.fromJson(json['sub_service']) : null,
+      service: json['service'] is Map
+          ? ServiceModel.fromJson(Map<String, dynamic>.from(json['service']))
+          : (json['service'] is String && json['service'].toString().isNotEmpty
+              ? ServiceModel(id: 0, name: json['service'].toString(), image: '')
+              : null),
+      subService: json['sub_service'] is Map
+          ? SubServiceModel.fromJson(
+              Map<String, dynamic>.from(json['sub_service']),
+            )
+          : (json['sub_service'] is String &&
+                  json['sub_service'].toString().isNotEmpty
+              ? SubServiceModel(
+                  id: 0,
+                  name: json['sub_service'].toString(),
+                  image: '',
+                )
+              : null),
       reportDescription: reportDescription,
       reportAmountPaid: reportAmountPaid,
       repairPercentage: repairPercentage,
       reportWorkerName: reportWorkerName,
       reportFiles: reportFiles,
       worker: worker,
-      files: json['files'] != null
-          ? List<RequestFile>.from((json['files'] as List).map((e) => RequestFile.fromJson(e)))
+      files: json['files'] is List
+          ? (json['files'] as List)
+              .map((e) {
+                if (e is Map) {
+                  return RequestFile.fromJson(Map<String, dynamic>.from(e));
+                }
+                final path = e.toString();
+                return RequestFile(
+                  id: 0,
+                  maintenanceRequestId: 0,
+                  fileType: path.split('.').last,
+                  filePath: path,
+                );
+              })
+              .toList()
           : [],
       createdAt: json['created_at'] != null ? DateTime.tryParse(json['created_at'].toString()) : null,
       updatedAt: json['updated_at'] != null ? DateTime.tryParse(json['updated_at'].toString()) : null,

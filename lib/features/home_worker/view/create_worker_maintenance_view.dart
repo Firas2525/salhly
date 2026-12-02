@@ -252,7 +252,7 @@ class CreateWorkerMaintenanceView extends StatelessWidget {
           _buildTextField(
             controller: ctrl.addressController,
             label: 'عنوان موقع الصيانة',
-            hint: 'مثال: دمشق - المزة - جانب جامع الهدى',
+            hint: 'مثال: اللاذقية - الشيخ ضاهر',
             icon: Icons.location_on_outlined,
           ),
         ],
@@ -780,6 +780,44 @@ class CreateWorkerMaintenanceView extends StatelessWidget {
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 10),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF0F9FF),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFFBAE6FD)),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0284C7).withValues(alpha: 0.12),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.info_outline_rounded,
+                    color: Color(0xFF0284C7),
+                    size: 16,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'الرجاء وضع المبلغ بالعملة السورية الجديدة',
+                    style: GoogleFonts.cairo(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: const Color(0xFF0369A1),
+                      height: 1.35,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 12),
 

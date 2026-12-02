@@ -2,6 +2,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:salhly/core/utils/assets_manager.dart';
 
 import '../widgets/home_drawer.dart';
 import '../../requests/view/requests_view.dart';
@@ -23,7 +24,7 @@ class _HomeNavigationViewState extends State<HomeNavigationView> {
   final List<Widget> _pages = const [
     HomePageView(),
     SellExchangeHomeView(),
-    AllOffersView(title: 'العروض', useExchangeOffers: false, isFromNav: true),
+    AllOffersView(title: 'معرض صلحلي', useExchangeOffers: false, isFromNav: true),
     RequestsView(isFromNav: true),
     UpdateUser(isFromNav: true),
   ];
@@ -99,9 +100,9 @@ class _HomeNavigationViewState extends State<HomeNavigationView> {
                     ),
                     _buildDestination(
                       index: 2,
-                      icon: Icons.local_offer_outlined,
-                      selectedIcon: Icons.local_offer_rounded,
-                      label: 'العروض',
+                      label: 'معرض صلحلي',
+                      logoAsset: 'assets/images/logo2.png',
+                      selectedLogoAsset: ImgAsset.whiteLogo,
                     ),
                     _buildDestination(
                       index: 3,
@@ -127,8 +128,10 @@ class _HomeNavigationViewState extends State<HomeNavigationView> {
 
   Widget _buildDestination({
     required int index,
-    required IconData icon,
-    required IconData selectedIcon,
+    IconData? icon,
+    IconData? selectedIcon,
+    String? logoAsset,
+    String? selectedLogoAsset,
     required String label,
   }) {
     final isSelected = _selectedIndex == index;
@@ -140,7 +143,7 @@ class _HomeNavigationViewState extends State<HomeNavigationView> {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 280),
           curve: Curves.easeOutCubic,
-          padding: const EdgeInsets.symmetric(vertical: 2),
+          padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 2),
           decoration: BoxDecoration(borderRadius: BorderRadius.circular(20)),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -169,30 +172,50 @@ class _HomeNavigationViewState extends State<HomeNavigationView> {
                     duration: const Duration(milliseconds: 200),
                     transitionBuilder: (child, animation) =>
                         ScaleTransition(scale: animation, child: child),
-                    child: Icon(
-                      isSelected ? selectedIcon : icon,
-                      key: ValueKey('$index-$isSelected'),
-                      color: isSelected
-                          ? Colors.white
-                          : const Color(0xFF64748B),
-                      size: isSelected ? 19 : 18,
-                    ),
+                    child: logoAsset != null
+                        ? Padding(
+                            key: ValueKey('logo-$index-$isSelected'),
+                            padding: const EdgeInsets.all(4),
+                            child: Image.asset(
+                              isSelected
+                                  ? (selectedLogoAsset ?? logoAsset)
+                                  : logoAsset,
+                              width: isSelected ? 22 : 20,
+                              height: isSelected ? 22 : 20,
+                              fit: BoxFit.contain,
+                            ),
+                          )
+                        : Icon(
+                            isSelected ? selectedIcon : icon,
+                            key: ValueKey('$index-$isSelected'),
+                            color: isSelected
+                                ? Colors.white
+                                : const Color(0xFF64748B),
+                            size: isSelected ? 19 : 18,
+                          ),
                   ),
                 ),
               ),
-              const SizedBox(height: 5),
-              AnimatedDefaultTextStyle(
-                duration: const Duration(milliseconds: 240),
-                style: GoogleFonts.cairo(
-                  color: isSelected ? Colors.blue : const Color(0xFF64748B),
-                  fontSize: isSelected ? 11 : 10,
-                  fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                  height: 1.1,
-                ),
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+              const SizedBox(height: 4),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: AnimatedDefaultTextStyle(
+                    duration: const Duration(milliseconds: 240),
+                    style: GoogleFonts.cairo(
+                      color:
+                          isSelected ? Colors.blue : const Color(0xFF64748B),
+                      fontSize: isSelected ? 11 : 10,
+                      fontWeight:
+                          isSelected ? FontWeight.w800 : FontWeight.w600,
+                      height: 1.1,
+                    ),
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      softWrap: false,
+                    ),
+                  ),
                 ),
               ),
             ],

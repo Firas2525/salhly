@@ -43,15 +43,8 @@ class WorkerProfileView extends StatelessWidget {
       body: GetBuilder<HomeWorkerController>(
         builder: (ctrl) {
           final user = ctrl.user;
-          final image = user?.image;
-          final hasImage = image != null && image.isNotEmpty;
-          final imageUrl = hasImage
-              ? (image.contains('http')
-                    ? image
-                    : (image.contains('storage')
-                          ? 'https://www.salhly.lareenmedco.com/$image'
-                          : 'https://www.salhly.lareenmedco.com/storage/$image'))
-              : '';
+          final imageUrl = user?.fullImageUrl;
+          final hasImage = imageUrl != null && imageUrl.isNotEmpty;
 
           return RefreshIndicator(
             color: Colors.blue,
@@ -63,7 +56,13 @@ class WorkerProfileView extends StatelessWidget {
               child: Column(
                 children: [
                   // Profile Header
-                  _buildProfileHeader(user, hasImage, imageUrl),
+                  _buildProfileHeader(
+                    context,
+                    ctrl,
+                    user,
+                    hasImage,
+                    imageUrl ?? '',
+                  ),
 
                   // Stats row
                   _buildStatsSection(ctrl),
@@ -245,7 +244,66 @@ class WorkerProfileView extends StatelessWidget {
     );
   }
 
-  Widget _buildProfileHeader(dynamic user, bool hasImage, String imageUrl) {
+  void _showImagePreview(BuildContext context, String imageUrl) {
+    showDialog(
+      context: context,
+      builder: (ctx) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.all(20),
+        child: Stack(
+          alignment: Alignment.topLeft,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(20),
+              child: InteractiveViewer(
+                child: CachedNetworkImage(
+                  imageUrl: imageUrl,
+                  fit: BoxFit.contain,
+                  placeholder: (_, __) => const SizedBox(
+                    height: 220,
+                    width: 220,
+                    child: Center(
+                      child: CircularProgressIndicator(color: Colors.white),
+                    ),
+                  ),
+                  errorWidget: (_, __, ___) => Container(
+                    height: 220,
+                    width: 220,
+                    color: Colors.white,
+                    child: const Icon(
+                      Icons.engineering_rounded,
+                      size: 64,
+                      color: Colors.blue,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              top: 8,
+              left: 8,
+              child: Material(
+                color: Colors.black54,
+                shape: const CircleBorder(),
+                child: IconButton(
+                  icon: const Icon(Icons.close, color: Colors.white, size: 20),
+                  onPressed: () => Navigator.of(ctx).pop(),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildProfileHeader(
+    BuildContext context,
+    HomeWorkerController ctrl,
+    dynamic user,
+    bool hasImage,
+    String imageUrl,
+  ) {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
@@ -269,45 +327,84 @@ class WorkerProfileView extends StatelessWidget {
       padding: EdgeInsets.fromLTRB(20, showAppBar ? 28 : 58, 20, 28),
       child: Column(
         children: [
-          Stack(
-            alignment: Alignment.bottomRight,
-            children: [
-              Container(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 3.5),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.15),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
+          GestureDetector(
+            onTap: () async {
+              if (hasImage) {
+                _showImagePreview(context, imageUrl);
+              } else {
+                await Get.to(() => UpdateUser(userData: user));
+                ctrl.getUser();
+              }
+            },
+            child: Stack(
+              alignment: Alignment.bottomRight,
+              children: [
+                Container(
+                  width: 96,
+                  height: 96,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white,
+                    border: Border.all(color: Colors.white, width: 3.5),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.15),
+                        blurRadius: 12,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: ClipOval(
+                    child: hasImage
+                        ? CachedNetworkImage(
+                            imageUrl: imageUrl,
+                            width: 92,
+                            height: 92,
+                            fit: BoxFit.cover,
+                            placeholder: (_, __) => Container(
+                              color: Colors.white,
+                              alignment: Alignment.center,
+                              child: const SizedBox(
+                                width: 24,
+                                height: 24,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.5,
+                                  color: Colors.blue,
+                                ),
+                              ),
+                            ),
+                            errorWidget: (_, __, ___) => Container(
+                              color: Colors.white,
+                              alignment: Alignment.center,
+                              child: const Icon(
+                                Icons.engineering_rounded,
+                                size: 46,
+                                color: Colors.blue,
+                              ),
+                            ),
+                          )
+                        : Container(
+                            color: Colors.white,
+                            alignment: Alignment.center,
+                            child: const Icon(
+                              Icons.engineering_rounded,
+                              size: 46,
+                              color: Colors.blue,
+                            ),
+                          ),
+                  ),
                 ),
-                child: CircleAvatar(
-                  radius: 46,
-                  backgroundColor: Colors.white,
-                  backgroundImage: hasImage
-                      ? CachedNetworkImageProvider(imageUrl)
-                      : null,
-                  child: !hasImage
-                      ? const Icon(
-                          Icons.engineering_rounded,
-                          size: 46,
-                          color: Colors.blue,
-                        )
-                      : null,
+                Container(
+                  padding: const EdgeInsets.all(5),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF10B981),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white, width: 2),
+                  ),
+                  child: const Icon(Icons.check, size: 13, color: Colors.white),
                 ),
-              ),
-              Container(
-                padding: const EdgeInsets.all(4),
-                decoration: const BoxDecoration(
-                  color: Color(0xFF10B981),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(Icons.check, size: 14, color: Colors.white),
-              ),
-            ],
+              ],
+            ),
           ),
           const SizedBox(height: 12),
           Text(

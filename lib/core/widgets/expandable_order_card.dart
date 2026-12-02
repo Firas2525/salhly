@@ -40,6 +40,11 @@ class ExpandableOrderCard extends StatelessWidget {
   final String? priceTag;
   final Color? priceTagColor;
 
+  /// Optional visual tinting overrides for specialized cards (e.g. notifications)
+  final Color? cardBackgroundColor;
+  final Color? cardBorderColor;
+  final Color? leadingColor;
+
   /// Expanded content fields
   final List<OrderMetaItem> metaItems;
   final String? description;
@@ -64,6 +69,9 @@ class ExpandableOrderCard extends StatelessWidget {
     required this.onToggle,
     this.priceTag,
     this.priceTagColor,
+    this.cardBackgroundColor,
+    this.cardBorderColor,
+    this.leadingColor,
     this.metaItems = const [],
     this.description,
     this.address,
@@ -74,18 +82,21 @@ class ExpandableOrderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final effectiveLeadingColor = leadingColor ?? statusColor;
+    final effectiveBorderColor = isExpanded
+        ? (leadingColor ?? statusColor).withValues(alpha: 0.55)
+        : (cardBorderColor ?? const Color(0xFFE2E8F0));
+
     return AnimatedContainer(
       duration: const Duration(milliseconds: 300),
       curve: Curves.easeOutCubic,
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: cardBackgroundColor ?? Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: isExpanded
-              ? statusColor.withValues(alpha: 0.45)
-              : const Color(0xFFE2E8F0),
-          width: isExpanded ? 1.4 : 1.0,
+          color: effectiveBorderColor,
+          width: isExpanded ? 1.5 : (cardBorderColor != null ? 1.2 : 1.0),
         ),
         boxShadow: [
           BoxShadow(
@@ -108,8 +119,8 @@ class ExpandableOrderCard extends StatelessWidget {
                   HapticFeedback.selectionClick();
                   onToggle();
                 },
-                splashColor: statusColor.withValues(alpha: 0.06),
-                highlightColor: statusColor.withValues(alpha: 0.03),
+                splashColor: effectiveLeadingColor.withValues(alpha: 0.06),
+                highlightColor: effectiveLeadingColor.withValues(alpha: 0.03),
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
                   child: Column(
@@ -121,15 +132,19 @@ class ExpandableOrderCard extends StatelessWidget {
                             width: 34,
                             height: 34,
                             decoration: BoxDecoration(
-                              color: statusColor.withValues(alpha: 0.10),
+                              color: effectiveLeadingColor.withValues(
+                                alpha: 0.12,
+                              ),
                               borderRadius: BorderRadius.circular(10),
                               border: Border.all(
-                                color: statusColor.withValues(alpha: 0.22),
+                                color: effectiveLeadingColor.withValues(
+                                  alpha: 0.25,
+                                ),
                               ),
                             ),
                             child: Icon(
                               leadingIcon,
-                              color: statusColor,
+                              color: effectiveLeadingColor,
                               size: 17,
                             ),
                           ),
@@ -160,10 +175,14 @@ class ExpandableOrderCard extends StatelessWidget {
                                         vertical: 2,
                                       ),
                                       decoration: BoxDecoration(
-                                        color: statusColor.withValues(alpha: 0.10),
+                                        color: statusColor.withValues(
+                                          alpha: 0.10,
+                                        ),
                                         borderRadius: BorderRadius.circular(7),
                                         border: Border.all(
-                                          color: statusColor.withValues(alpha: 0.20),
+                                          color: statusColor.withValues(
+                                            alpha: 0.20,
+                                          ),
                                         ),
                                       ),
                                       child: Text(
@@ -188,7 +207,8 @@ class ExpandableOrderCard extends StatelessWidget {
                                         fontWeight: FontWeight.w700,
                                       ),
                                     ),
-                                    if (dateText != null && dateText!.isNotEmpty) ...[
+                                    if (dateText != null &&
+                                        dateText!.isNotEmpty) ...[
                                       const SizedBox(width: 6),
                                       Text(
                                         '•',
@@ -394,7 +414,8 @@ class ExpandableOrderCard extends StatelessWidget {
                                         style: GoogleFonts.cairo(
                                           fontSize: 12.5,
                                           fontWeight: FontWeight.w800,
-                                          color: item.valueColor ??
+                                          color:
+                                              item.valueColor ??
                                               const Color(0xFF0F172A),
                                           height: 1.3,
                                         ),
@@ -561,7 +582,6 @@ class ExpandableOrderCard extends StatelessWidget {
       ),
     );
   }
-
 }
 
 class _DashedLinePainter extends CustomPainter {

@@ -13,6 +13,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/utils/phone_utils.dart';
 import '../../../core/utils/ui_utils.dart';
+import '../../../services/exchange_rate_service.dart';
 import '../controller/home_controller.dart';
 import '../model/offer_model.dart';
 
@@ -40,6 +41,11 @@ class _OfferDetailViewState extends State<OfferDetailView> {
   @override
   void initState() {
     super.initState();
+    if (controller.usdSypRate == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        controller.getExchangeRate();
+      });
+    }
     if (widget.offer != null) {
       offer = widget.offer;
       isLoading = false;
@@ -681,44 +687,170 @@ class _OfferDetailViewState extends State<OfferDetailView> {
           ),
           const SizedBox(height: 14),
 
-          // Price Section Banner
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFFF0F9FF), Color(0xFFE0F2FE)],
-                begin: Alignment.topRight,
-                end: Alignment.bottomLeft,
-              ),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFBAE6FD)),
-            ),
-            child: Row(
-              children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'السعر',
-                      style: GoogleFonts.cairo(
-                        fontSize: 11.5,
-                        color: const Color(0xFF0369A1),
-                        fontWeight: FontWeight.w700,
+          // Price Section Banner (Dual-Currency Showcase Card)
+          GetBuilder<HomeController>(
+            builder: (homeCtrl) {
+              final rate = homeCtrl.usdSypRate;
+              final usdPriceText =
+                  ExchangeRateService.formatUsdPrice(offer!.newPrice);
+              final sypPriceText = ExchangeRateService.formatSypFromUsd(
+                offer!.newPrice,
+                rate,
+              );
+
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      // USD Primary Card
+                      Expanded(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              colors: [Color(0xFF2196F3), Color(0xFF0284C7)],
+                              begin: Alignment.topRight,
+                              end: Alignment.bottomLeft,
+                            ),
+                            borderRadius: BorderRadius.circular(16),
+                            boxShadow: [
+                              BoxShadow(
+                                color:
+                                    const Color(0xFF0284C7).withOpacity(0.28),
+                                blurRadius: 12,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'السعر بالدولار',
+                                style: GoogleFonts.cairo(
+                                  fontSize: 11,
+                                  color: Colors.white.withOpacity(0.88),
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerRight,
+                                child: Directionality(
+                                  textDirection: TextDirection.ltr,
+                                  child: Text(
+                                    usdPriceText,
+                                    style: GoogleFonts.cairo(
+                                      fontSize: 21,
+                                      fontWeight: FontWeight.w900,
+                                      color: Colors.white,
+                                      height: 1.15,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      offer!.newPrice,
-                      style: GoogleFonts.cairo(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w900,
-                        color: Colors.blue.shade700,
+                      if (sypPriceText != null) ...[
+                        const SizedBox(width: 10),
+                        // SYP Equivalent Card
+                        Expanded(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 12,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFECFDF5),
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: const Color(0xFFA7F3D0),
+                                width: 1.2,
+                              ),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'بالليرة السورية الجديدة',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.cairo(
+                                    fontSize: 10.5,
+                                    color: const Color(0xFF059669),
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerRight,
+                                  child: Text(
+                                    sypPriceText,
+                                    style: GoogleFonts.cairo(
+                                      fontSize: 17.5,
+                                      fontWeight: FontWeight.w900,
+                                      color: const Color(0xFF047857),
+                                      height: 1.25,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  if (rate != null) ...[
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 7,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF8FAFC),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 6,
+                            height: 6,
+                            decoration: const BoxDecoration(
+                              color: Color(0xFF16A34A),
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 7),
+                          Expanded(
+                            child: Text(
+                              'سعر الصرف المعتمد: 1 \$ = ${ExchangeRateService.formatRateValue(rate)} ل.س (جديدة)',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.cairo(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: const Color(0xFF475569),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
-                ),
-              ],
-            ),
+                ],
+              );
+            },
           ),
         ],
       ),

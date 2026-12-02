@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:get/get.dart';
@@ -15,6 +16,9 @@ import '../view/home_worker_view.dart';
 
 class HomeWorkerController extends GetxController {
   bool isLoading = false;
+  bool _isRefreshing = false;
+  Timer? _autoRefreshTimer;
+  DateTime? _lastRefreshAt;
   List<MaintenanceOrderModel> pendingOrders = [];
   List<MaintenanceOrderModel> approvedOrders = [];
   List<MaintenanceOrderModel> completedOrders = [];
@@ -22,9 +26,34 @@ class HomeWorkerController extends GetxController {
   UserModel? user;
   String selectedFilter = 'all';
 
+  void startAutoRefresh({Duration interval = const Duration(seconds: 30)}) {
+    _autoRefreshTimer?.cancel();
+    _autoRefreshTimer = Timer.periodic(interval, (_) {
+      final token = App.prefs.getString('token');
+      if (token == null || token.isEmpty) {
+        stopAutoRefresh();
+        return;
+      }
+      refreshAllOrders(silent: true);
+    });
+  }
+
+  void stopAutoRefresh() {
+    _autoRefreshTimer?.cancel();
+    _autoRefreshTimer = null;
+  }
+
+  void refreshIfStale({Duration minAge = const Duration(seconds: 5)}) {
+    final now = DateTime.now();
+    if (_lastRefreshAt == null || now.difference(_lastRefreshAt!) >= minAge) {
+      refreshAllOrders(silent: true);
+    }
+  }
+
   void setFilter(String filter) {
     selectedFilter = filter;
     update();
+    refreshIfStale(minAge: const Duration(seconds: 5));
   }
 
   List<MaintenanceOrderModel> get completedPaidOrders =>
@@ -67,6 +96,7 @@ class HomeWorkerController extends GetxController {
     try {
       String? token = App.prefs.getString('token');
       var headers = {
+        'Accept': 'application/json',
         'Content-Type': 'application/json',
         'Authorization': 'Bearer $token',
         'Accept-Language': 'ar',
@@ -79,8 +109,11 @@ class HomeWorkerController extends GetxController {
       var responseBody = await response.stream.bytesToString();
       var data = _tryDecodeBody(responseBody);
 
-      if (response.statusCode == 200 || response.statusCode == 201) {
-        if (data is Map && data['data'] != null) {
+      if (response.statusCode == 200 ||
+          response.statusCode == 201 ||
+          response.statusCode == 210 ||
+          response.statusCode == 220) {
+        if (data is Map && data['data'] is Map) {
           user = UserModel.fromJson(Map<String, dynamic>.from(data['data']));
           update();
         }
@@ -151,7 +184,7 @@ class HomeWorkerController extends GetxController {
     print("====================================================\n");
   }
 
-  getPendingOrders() async {
+  getPendingOrders({bool silent = false}) async {
     try {
       String? token = App.prefs.getString('token');
       var headers = {
@@ -186,7 +219,7 @@ class HomeWorkerController extends GetxController {
         } else {
           pendingOrders = [];
         }
-      } else {
+      } else if (!silent) {
         showAppSnackbar("خطأ", data?['message'] ?? "حدث خطأ");
       }
     } catch (e) {
@@ -195,7 +228,7 @@ class HomeWorkerController extends GetxController {
     update();
   }
 
-  getApprovedOrders() async {
+  getApprovedOrders({bool silent = false}) async {
     try {
       String? token = App.prefs.getString('token');
       var headers = {
@@ -230,7 +263,7 @@ class HomeWorkerController extends GetxController {
         } else {
           approvedOrders = [];
         }
-      } else {
+      } else if (!silent) {
         showAppSnackbar("خطأ", data?['message'] ?? "حدث خطأ");
       }
     } catch (e) {
@@ -239,7 +272,7 @@ class HomeWorkerController extends GetxController {
     update();
   }
 
-  getCompletedOrders() async {
+  getCompletedOrders({bool silent = false}) async {
     try {
       String? token = App.prefs.getString('token');
       var headers = {
@@ -273,7 +306,7 @@ class HomeWorkerController extends GetxController {
         } else {
           completedOrders = [];
         }
-      } else {
+      } else if (!silent) {
         showAppSnackbar("خطأ", data?['message'] ?? "حدث خطأ");
       }
     } catch (e) {
@@ -282,17 +315,28 @@ class HomeWorkerController extends GetxController {
     update();
   }
 
-  refreshAllOrders() async {
-    isLoading = true;
-    update();
-    await Future.wait<void>([
-      getPendingOrders(),
-      getApprovedOrders(),
-      getCompletedOrders(),
-      getUser(),
-    ]);
-    isLoading = false;
-    update();
+  Future<void> refreshAllOrders({bool silent = false}) async {
+    if (_isRefreshing) return;
+    _isRefreshing = true;
+    if (!silent) {
+      isLoading = true;
+      update();
+    }
+    try {
+      await Future.wait<void>([
+        getPendingOrders(silent: silent),
+        getApprovedOrders(silent: silent),
+        getCompletedOrders(silent: silent),
+        getUser(),
+      ]);
+    } finally {
+      _lastRefreshAt = DateTime.now();
+      _isRefreshing = false;
+      if (!silent) {
+        isLoading = false;
+      }
+      update();
+    }
   }
 
 
@@ -314,6 +358,7 @@ class HomeWorkerController extends GetxController {
 
       print(data);
       if (response.statusCode == 200) {
+        stopAutoRefresh();
         showAppSnackbar("نجاح", "تم تسجيل الخروج بنجاح");
         await App.prefs.clear();
         // Clear in-memory user and update listeners so UI (drawer) refreshes
@@ -352,6 +397,7 @@ class HomeWorkerController extends GetxController {
         showAppSnackbar('نجاح', 'تم قبول الطلب بنجاح');
         await refreshAllOrders();
       } else if (response.statusCode == 403 || response.statusCode == 401) {
+        stopAutoRefresh();
         await App.prefs.clear();
         user = null;
         update();
@@ -390,6 +436,7 @@ class HomeWorkerController extends GetxController {
         showAppSnackbar('نجاح', data['message'] ?? 'تم إلغاء الطلب بنجاح');
         await refreshAllOrders();
       } else if (response.statusCode == 403 || response.statusCode == 401) {
+        stopAutoRefresh();
         await App.prefs.clear();
         user = null;
         update();
@@ -452,6 +499,7 @@ class HomeWorkerController extends GetxController {
           Get.offAll(() => const HomeWorkerView());
         }
       } else if (response.statusCode == 403 || response.statusCode == 401) {
+        stopAutoRefresh();
         await App.prefs.clear();
         user = null;
         update();
@@ -473,6 +521,13 @@ class HomeWorkerController extends GetxController {
   void onInit() {
     NotificationServices().getDeviceToken();
     refreshAllOrders();
+    startAutoRefresh();
     super.onInit();
+  }
+
+  @override
+  void onClose() {
+    stopAutoRefresh();
+    super.onClose();
   }
 }

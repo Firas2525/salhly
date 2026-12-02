@@ -34,7 +34,11 @@ class _HomeAdminViewState extends State<HomeAdminView> {
   final List<Widget> _pages = const [
     HomePageView(),
     AdminOrdersTab(),
-    AllOffersView(title: 'العروض', useExchangeOffers: false, isFromNav: true),
+    AllOffersView(
+      title: 'معرض صلحلي',
+      useExchangeOffers: false,
+      isFromNav: true,
+    ),
     UpdateUser(isFromNav: true),
   ];
 
@@ -57,10 +61,7 @@ class _HomeAdminViewState extends State<HomeAdminView> {
         }
       },
       child: Scaffold(
-        body: IndexedStack(
-          index: _selectedIndex,
-          children: _pages,
-        ),
+        body: IndexedStack(index: _selectedIndex, children: _pages),
         extendBody: true,
         bottomNavigationBar: SafeArea(
           top: false,
@@ -109,9 +110,8 @@ class _HomeAdminViewState extends State<HomeAdminView> {
                     ),
                     _buildDestination(
                       index: 2,
-                      icon: Icons.local_offer_outlined,
-                      selectedIcon: Icons.local_offer_rounded,
-                      label: 'العروض',
+                      label: 'معرض صلحلي',
+                      logoAsset: 'assets/images/logo2.png',
                     ),
                     _buildDestination(
                       index: 3,
@@ -131,8 +131,9 @@ class _HomeAdminViewState extends State<HomeAdminView> {
 
   Widget _buildDestination({
     required int index,
-    required IconData icon,
-    required IconData selectedIcon,
+    IconData? icon,
+    IconData? selectedIcon,
+    String? logoAsset,
     required String label,
     bool showBadge = false,
   }) {
@@ -147,6 +148,7 @@ class _HomeAdminViewState extends State<HomeAdminView> {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 260),
           curve: Curves.easeOutCubic,
+          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
           decoration: BoxDecoration(
             color: isSelected
                 ? activeColor.withValues(alpha: 0.12)
@@ -154,20 +156,28 @@ class _HomeAdminViewState extends State<HomeAdminView> {
             borderRadius: BorderRadius.circular(20),
           ),
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Stack(
                 clipBehavior: Clip.none,
                 children: [
                   AnimatedScale(
-                    scale: isSelected ? 1.15 : 1.0,
+                    scale: isSelected ? 1.12 : 1.0,
                     duration: const Duration(milliseconds: 220),
                     curve: Curves.easeOutBack,
-                    child: Icon(
-                      isSelected ? selectedIcon : icon,
-                      size: 24,
-                      color: isSelected ? activeColor : inactiveColor,
-                    ),
+                    child: logoAsset != null
+                        ? Image.asset(
+                            logoAsset,
+                            width: 24,
+                            height: 24,
+                            fit: BoxFit.contain,
+                          )
+                        : Icon(
+                            isSelected ? selectedIcon : icon,
+                            size: 24,
+                            color: isSelected ? activeColor : inactiveColor,
+                          ),
                   ),
                   if (showBadge)
                     GetBuilder<HomeWorkerController>(
@@ -204,19 +214,22 @@ class _HomeAdminViewState extends State<HomeAdminView> {
                 ],
               ),
               const SizedBox(height: 3),
-              AnimatedDefaultTextStyle(
-                duration: const Duration(milliseconds: 200),
-                curve: Curves.easeOut,
-                style: GoogleFonts.cairo(
-                  fontSize: isSelected ? 11.5 : 11,
-                  fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                  color: isSelected ? activeColor : inactiveColor,
-                  height: 1.1,
-                ),
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: AnimatedDefaultTextStyle(
+                    duration: const Duration(milliseconds: 200),
+                    curve: Curves.easeOut,
+                    style: GoogleFonts.cairo(
+                      fontSize: isSelected ? 11.5 : 11,
+                      fontWeight: isSelected
+                          ? FontWeight.w800
+                          : FontWeight.w600,
+                      color: isSelected ? activeColor : inactiveColor,
+                      height: 1.1,
+                    ),
+                    child: Text(label, maxLines: 1, softWrap: false),
+                  ),
                 ),
               ),
             ],

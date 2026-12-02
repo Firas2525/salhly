@@ -20,6 +20,7 @@ import '../model/service_model.dart';
 import '../model/offer_model.dart';
 import '../../notifications/model/notification.dart';
 import 'package:salhly/features/notifications/service/notifications_service.dart';
+import 'package:salhly/services/exchange_rate_service.dart';
 
 class HomeController extends GetxController {
   bool isLoading = false;
@@ -28,6 +29,9 @@ class HomeController extends GetxController {
   List<ServicesModel> goldenServices = [];
   List<Offer> offers = [];
   List<Offer> exchangeOffers = [];
+  double? usdSypRate;
+  String? usdSypLastUpdated;
+  bool isLoadingExchangeRate = false;
   TextEditingController myPhone = TextEditingController();
   TextEditingController myPassword = TextEditingController();
   TextEditingController myName = TextEditingController();
@@ -743,6 +747,7 @@ class HomeController extends GetxController {
         getAppAppearance(),
         getOffers(),
         getExchangeOffers(),
+        getExchangeRate(),
         getContactUs(),
         if (!isAdminOrWorker) getUser(),
         if (!isAdminOrWorker) getNotifications(),
@@ -753,6 +758,32 @@ class HomeController extends GetxController {
     } finally {
       isLoading = false;
       _isInitializing = false;
+      update();
+    }
+  }
+
+  Future<void> getExchangeRate() async {
+    if (isLoadingExchangeRate) return;
+    if (usdSypRate == null) {
+      final cached = ExchangeRateService.getCachedRate();
+      if (cached != null) {
+        usdSypRate = cached.highestRate;
+        usdSypLastUpdated = cached.lastUpdated;
+        update();
+      }
+    }
+
+    isLoadingExchangeRate = true;
+    update();
+
+    try {
+      final rateData = await ExchangeRateService.fetchUsdSypHighestRate();
+      if (rateData != null) {
+        usdSypRate = rateData.highestRate;
+        usdSypLastUpdated = rateData.lastUpdated;
+      }
+    } finally {
+      isLoadingExchangeRate = false;
       update();
     }
   }

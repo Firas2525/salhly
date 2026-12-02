@@ -43,12 +43,6 @@ class HomeDrawer extends StatelessWidget {
                       ),
                       children: [
                         _buildTile(
-                          icon: Icons.lock_reset_rounded,
-                          title: 'تعديل كلمة المرور',
-                          iconColor: const Color(0xFF0284C7),
-                          onTap: () => Get.to(() => const UpdatePassword()),
-                        ),
-                        _buildTile(
                           icon: Icons.receipt_long_rounded,
                           title: 'طلبات الصيانة',
                           iconColor: const Color(0xFF0284C7),
@@ -90,6 +84,12 @@ class HomeDrawer extends StatelessWidget {
                           title: 'من نحن والتواصل',
                           iconColor: const Color(0xFF0284C7),
                           onTap: () => Get.to(() => const AboutContactView()),
+                        ),
+                        _buildTile(
+                          icon: Icons.lock_reset_rounded,
+                          title: 'تعديل كلمة المرور',
+                          iconColor: const Color(0xFF0284C7),
+                          onTap: () => Get.to(() => const UpdatePassword()),
                         ),
                         _buildTile(
                           icon: Icons.privacy_tip_outlined,
@@ -214,13 +214,8 @@ class HomeDrawer extends StatelessWidget {
   }
 
   Widget _buildHeader(HomeController homeCtrl) {
-    final image = homeCtrl.user?.image;
-    final hasImage = image != null && image.isNotEmpty;
-    final imageUrl = hasImage
-        ? (image.startsWith('http')
-            ? image
-            : 'https://www.salhly.lareenmedco.com/storage/${image.startsWith('/') ? image.substring(1) : image}')
-        : '';
+    final imageUrl = homeCtrl.user?.fullImageUrl ?? '';
+    final hasImage = imageUrl.isNotEmpty;
     final phone = homeCtrl.user?.phone;
 
     return Container(

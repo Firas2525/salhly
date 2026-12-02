@@ -1,10 +1,13 @@
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'dart:convert';
+import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 import '../../../app.dart';
 import '../../../core/utils/app_api.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'features/home_worker/controller/home_worker_controller.dart';
+import 'features/notifications/controller/notifications_controller.dart';
 
 class NotificationServices {
   static NotificationServices instance = NotificationServices._();
@@ -92,6 +95,19 @@ class NotificationServices {
     }
   }
 
+  void _triggerRealtimeRefresh() {
+    if (Get.isRegistered<HomeWorkerController>()) {
+      try {
+        Get.find<HomeWorkerController>().refreshAllOrders(silent: true);
+      } catch (_) {}
+    }
+    if (Get.isRegistered<NotificationsController>()) {
+      try {
+        Get.find<NotificationsController>().refreshNotifications();
+      } catch (_) {}
+    }
+  }
+
   void firebaseInit() {
     initLocalNotifications();
     FirebaseMessaging.onMessage.listen((message) async {
@@ -106,6 +122,11 @@ class NotificationServices {
       }
 
       showNotification(message);
+      _triggerRealtimeRefresh();
+    });
+
+    FirebaseMessaging.onMessageOpenedApp.listen((message) {
+      _triggerRealtimeRefresh();
     });
   }
 

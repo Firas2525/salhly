@@ -6,9 +6,9 @@ import 'package:salhly/core/widgets/expandable_order_card.dart';
 import 'package:salhly/core/widgets/order_card_parts.dart';
 import 'package:salhly/features/home/exchange_requests/exchange_piece_detail_view.dart';
 import 'package:salhly/features/home/sell_requests/sell_piece_detail_view.dart';
-import 'package:salhly/features/maintenance/view/maintenance_order_detail_view.dart';
 import 'package:salhly/features/notifications/controller/notifications_controller.dart';
 import 'package:salhly/features/notifications/model/notification.dart';
+import 'package:salhly/features/requests/view/request_detail_view_new.dart';
 
 class NotificationsPage extends StatefulWidget {
   const NotificationsPage({super.key});
@@ -43,16 +43,15 @@ class _NotificationsPageState extends State<NotificationsPage> {
   void _handleNotificationTap(NotificationModel notification) {
     controller.markAsRead(notification.id);
 
-    if (notification.type == 'sell_piece_request_reviewed' &&
-        notification.targetId != null) {
+    final type = (notification.type ?? '').toLowerCase();
+    if (notification.targetId == null) return;
+
+    if (type.contains('sell')) {
       Get.to(() => SellPieceDetailView(requestId: notification.targetId!));
-    } else if (notification.type == 'exchange_piece_request_reviewed' &&
-        notification.targetId != null) {
+    } else if (type.contains('exchange')) {
       Get.to(() => ExchangePieceDetailView(requestId: notification.targetId!));
-    } else if ((notification.type == 'maintenance_request_status_updated' ||
-            notification.type == 'maintenance_request_approved') &&
-        notification.targetId != null) {
-      Get.to(() => MaintenanceOrderDetailView(orderId: notification.targetId!));
+    } else if (type.contains('maintenance')) {
+      Get.to(() => RequestDetailView(requestId: notification.targetId!));
     }
   }
 
@@ -413,16 +412,69 @@ class _NotificationsPageState extends State<NotificationsPage> {
     );
   }
 
+  String _normalizeArabic(String text) {
+    return text
+        .replaceAll('إ', 'ا')
+        .replaceAll('أ', 'ا')
+        .replaceAll('آ', 'ا')
+        .replaceAll('ة', 'ه')
+        .replaceAll('ى', 'ي')
+        .trim()
+        .toLowerCase();
+  }
+
+  bool _isMaintenanceCompletedNotice(NotificationModel n) {
+    final titleNorm = _normalizeArabic(n.title);
+    final descNorm = _normalizeArabic(n.description);
+    return titleNorm.contains('اتمام') ||
+        (descNorm.contains('اتمام') && !titleNorm.contains('انتهاء'));
+  }
+
+  bool _isOrderFinishedNotice(NotificationModel n) {
+    final titleNorm = _normalizeArabic(n.title);
+    final descNorm = _normalizeArabic(n.description);
+    return titleNorm.contains('انتهاء') ||
+        (descNorm.contains('انتهاء') && !titleNorm.contains('اتمام'));
+  }
+
   Widget _buildNotificationCard(NotificationModel n) {
     final isExpanded = _expandedIds.contains(n.id);
     final typeLabel = _getTypeLabel(n.type ?? '');
-    final typeColor = _getColorForType(n.type ?? '');
-    final typeIcon = _getIconForType(n.type ?? '');
+    final isCompletedNotice = _isMaintenanceCompletedNotice(n);
+    final isFinishedNotice = !isCompletedNotice && _isOrderFinishedNotice(n);
+
+    final Color typeColor;
+    final IconData typeIcon;
+    Color? cardBgColor;
+    Color? cardBorderColor;
+    Color? leadingAccentColor;
+
+    if (isCompletedNotice) {
+      // «تم إتمام طلب الصيانة» -> لون أخضر زمردي مميّز
+      typeColor = const Color(0xFF16A34A);
+      typeIcon = Icons.check_circle_rounded;
+      cardBgColor = const Color(0xFFF0FDF4);
+      cardBorderColor = const Color(0xFF86EFAC);
+      leadingAccentColor = const Color(0xFF16A34A);
+    } else if (isFinishedNotice) {
+      // «تم الانتهاء من الطلب» -> لون بنفسجي أنيق مختلف
+      typeColor = const Color(0xFF7C3AED);
+      typeIcon = Icons.verified_rounded;
+      cardBgColor = const Color(0xFFF5F3FF);
+      cardBorderColor = const Color(0xFFC4B5FD);
+      leadingAccentColor = const Color(0xFF7C3AED);
+    } else {
+      typeColor = _getColorForType(n.type ?? '');
+      typeIcon = _getIconForType(n.type ?? '');
+    }
+
     final hasTarget = n.targetId != null && n.targetId! > 0;
     final isUnread = !n.isRead;
 
     final statusText = isUnread ? 'جديد' : 'تمت القراءة';
-    final statusColor = isUnread ? const Color(0xFF2563EB) : const Color(0xFF64748B);
+    final statusColor = isUnread
+        ? (leadingAccentColor ?? const Color(0xFF2563EB))
+        : const Color(0xFF64748B);
 
     return ExpandableOrderCard(
       id: n.id,
@@ -431,6 +483,9 @@ class _NotificationsPageState extends State<NotificationsPage> {
       subtitle: hasTarget ? 'طلب مرتبط #$typeLabel' : null,
       priceTag: hasTarget ? 'طلب #${n.targetId}' : null,
       priceTagColor: typeColor,
+      cardBackgroundColor: cardBgColor,
+      cardBorderColor: cardBorderColor,
+      leadingColor: leadingAccentColor,
       dateText: _formatShortDate(n.createdAt),
       statusText: statusText,
       statusColor: statusColor,

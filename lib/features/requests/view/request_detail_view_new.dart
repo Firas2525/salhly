@@ -1,21 +1,122 @@
+import 'dart:convert';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:http/http.dart' as http;
 import 'package:photo_view/photo_view.dart';
 import 'package:photo_view/photo_view_gallery.dart';
+import 'package:salhly/app.dart';
+import 'package:salhly/core/utils/app_api.dart';
 import 'package:salhly/core/utils/ui_utils.dart';
+import 'package:salhly/features/auth/view/login.dart';
+import 'package:salhly/features/requests/controller/requests_controller.dart';
 import 'package:salhly/features/requests/model/request_model.dart';
 
 class RequestDetailView extends StatefulWidget {
-  final RequestModel request;
-  const RequestDetailView({super.key, required this.request});
+  final RequestModel? request;
+  final int? requestId;
+
+  const RequestDetailView({super.key, this.request, this.requestId})
+      : assert(
+          request != null || requestId != null,
+          'Either request or requestId must be provided',
+        );
 
   @override
   State<RequestDetailView> createState() => _RequestDetailViewState();
 }
 
 class _RequestDetailViewState extends State<RequestDetailView> {
+  RequestModel? _request;
+  bool _isLoading = false;
+  String? _errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.request != null) {
+      _request = widget.request;
+    } else if (widget.requestId != null) {
+      _fetchRequestById(widget.requestId!);
+    }
+  }
+
+  Future<void> _fetchRequestById(int id, {bool silent = false}) async {
+    if (!silent) {
+      setState(() {
+        _isLoading = true;
+        _errorMessage = null;
+      });
+    }
+
+    try {
+      final token = App.prefs.getString('token');
+      final uri = Uri.parse('${AppApi.baseUrl}/order/find_maintenance/$id');
+      final response = await http.get(
+        uri,
+        headers: {
+          'Accept': 'application/json',
+          'Accept-Language': 'ar',
+          'Authorization': 'Bearer $token',
+        },
+      );
+
+      if (response.statusCode == 401 || response.statusCode == 403) {
+        await App.prefs.clear();
+        Get.offAll(() => Login());
+        return;
+      }
+
+      if (response.statusCode == 200 ||
+          response.statusCode == 201 ||
+          response.statusCode == 210 ||
+          response.statusCode == 220) {
+        final decoded = jsonDecode(response.body);
+        if (decoded is Map && decoded['data'] is Map) {
+          final parsed = RequestModel.fromJson(
+            Map<String, dynamic>.from(decoded['data']),
+          );
+          if (mounted) {
+            setState(() {
+              _request = parsed;
+              _isLoading = false;
+              _errorMessage = null;
+            });
+          }
+          return;
+        }
+      }
+    } catch (_) {}
+
+    // Fallback: try finding in RequestsController cache if already loaded
+    if (_request == null && Get.isRegistered<RequestsController>()) {
+      final list = Get.find<RequestsController>().requests;
+      for (final item in list) {
+        if (item.id == id) {
+          if (mounted) {
+            setState(() {
+              _request = item;
+              _isLoading = false;
+              _errorMessage = null;
+            });
+          }
+          return;
+        }
+      }
+    }
+
+    if (mounted) {
+      setState(() {
+        _isLoading = false;
+        if (_request == null) {
+          _errorMessage = 'تعذر تحميل تفاصيل الطلب، يرجى المحاولة مرة أخرى';
+        }
+      });
+    }
+  }
+
   String _formatDate(DateTime? dt) {
     if (dt == null) return '-';
     final local = dt.toLocal();
@@ -34,7 +135,109 @@ class _RequestDetailViewState extends State<RequestDetailView> {
 
   @override
   Widget build(BuildContext context) {
-    final r = widget.request;
+    final displayId = _request?.id ?? widget.requestId ?? 0;
+
+    if (_isLoading && _request == null) {
+      return Scaffold(
+        backgroundColor: const Color(0xFFF8FAFC),
+        appBar: AppBar(
+          centerTitle: true,
+          elevation: 0,
+          backgroundColor: Colors.blue,
+          title: Text(
+            displayId > 0 ? 'تفاصيل الطلب #$displayId' : 'تفاصيل الطلب',
+            style: GoogleFonts.cairo(
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
+              fontSize: 17,
+            ),
+          ),
+          leading: IconButton(
+            icon: const Icon(
+              Icons.arrow_back_ios_new_rounded,
+              color: Colors.white,
+              size: 20,
+            ),
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+        ),
+        body: const Center(
+          child: CircularProgressIndicator(color: Colors.blue),
+        ),
+      );
+    }
+
+    if (_request == null) {
+      return Scaffold(
+        backgroundColor: const Color(0xFFF8FAFC),
+        appBar: AppBar(
+          centerTitle: true,
+          elevation: 0,
+          backgroundColor: Colors.blue,
+          title: Text(
+            displayId > 0 ? 'تفاصيل الطلب #$displayId' : 'تفاصيل الطلب',
+            style: GoogleFonts.cairo(
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
+              fontSize: 17,
+            ),
+          ),
+          leading: IconButton(
+            icon: const Icon(
+              Icons.arrow_back_ios_new_rounded,
+              color: Colors.white,
+              size: 20,
+            ),
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+        ),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.error_outline_rounded,
+                  size: 56,
+                  color: Colors.grey.shade400,
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  _errorMessage ?? 'لم يتم العثور على تفاصيل الطلب',
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.cairo(
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                    color: const Color(0xFF334155),
+                  ),
+                ),
+                if (widget.requestId != null) ...[
+                  const SizedBox(height: 16),
+                  ElevatedButton.icon(
+                    onPressed: () => _fetchRequestById(widget.requestId!),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.blue,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    icon: const Icon(Icons.refresh_rounded, size: 18),
+                    label: Text(
+                      'إعادة المحاولة',
+                      style: GoogleFonts.cairo(fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    final r = _request!;
     final images = r.files.where((f) => f.isImage).toList();
     final audios = r.files.where((f) => f.isAudio).toList();
 
@@ -73,9 +276,14 @@ class _RequestDetailViewState extends State<RequestDetailView> {
           onPressed: () => Navigator.of(context).pop(),
         ),
       ),
-      body: SingleChildScrollView(
-        physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      body: RefreshIndicator(
+        color: Colors.blue,
+        onRefresh: () => _fetchRequestById(r.id, silent: true),
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(
+            parent: BouncingScrollPhysics(),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -142,6 +350,7 @@ class _RequestDetailViewState extends State<RequestDetailView> {
 
             const SizedBox(height: 30),
           ],
+        ),
         ),
       ),
     );
