@@ -23,7 +23,11 @@ import 'package:salhly/features/notifications/service/notifications_service.dart
 import 'package:salhly/services/exchange_rate_service.dart';
 
 class HomeController extends GetxController {
+  static const Duration _apiTimeout = Duration(seconds: 12);
+  static const Duration _heavyApiTimeout = Duration(seconds: 20);
+
   bool isLoading = false;
+  bool _isLoadingSecondary = false;
   List<BannerModel> banners = [];
   List<ServicesModel> services = [];
   List<ServicesModel> goldenServices = [];
@@ -198,8 +202,8 @@ class HomeController extends GetxController {
   getAds({bool showError = false}) async {
     try {
       String? token = App.prefs.getString('token');
-      print(token);
       var headers = {
+        'Accept': 'application/json',
         'Content-Type': 'application/json',
         'Authorization': 'Bearer $token',
         'Accept-Language': 'ar',
@@ -209,36 +213,32 @@ class HomeController extends GetxController {
       var request = http.Request('GET', uri);
 
       request.headers.addAll(headers);
-      var response = await request.send();
-      var responseBody = await response.stream.bytesToString();
+      var response = await request.send().timeout(_apiTimeout);
+      var responseBody =
+          await response.stream.bytesToString().timeout(_apiTimeout);
 
       if (response.statusCode == 403 || response.statusCode == 401) {
-        print(
-          'HomeController.getAds forbidden/unauthorized: ${response.statusCode}',
-        );
         return;
       }
 
       var data = _tryDecodeBody(responseBody);
       if (_isHtmlResponse(responseBody) || data == null) {
-        print('HomeController.getAds received HTML or invalid JSON');
         return;
       }
 
       if (response.statusCode == 200 ||
           response.statusCode == 201 ||
           response.statusCode == 220) {
-        print(data?['data'] ?? responseBody);
         banners = (data['data'] as List)
             .map((e) => BannerModel.fromJson(e))
             .toList();
+        update();
       } else {
         if (showError) {
           showAppSnackbar("خطأ", data?['message'] ?? "حدث خطأ", isError: true);
         }
       }
     } catch (e) {
-      print(e);
       if (showError) {
         showAppSnackbar(
           "خطأ",
@@ -252,8 +252,8 @@ class HomeController extends GetxController {
   getServices() async {
     try {
       String? token = App.prefs.getString('token');
-      print(token);
       var headers = {
+        'Accept': 'application/json',
         'Content-Type': 'application/json',
         'Authorization': 'Bearer $token',
         'Accept-Language': 'ar',
@@ -263,41 +263,27 @@ class HomeController extends GetxController {
       var request = http.Request('GET', uri);
 
       request.headers.addAll(headers);
-      var response = await request.send();
-      var responseBody = await response.stream.bytesToString();
+      var response = await request.send().timeout(_apiTimeout);
+      var responseBody =
+          await response.stream.bytesToString().timeout(_apiTimeout);
 
       if (response.statusCode == 403 || response.statusCode == 401) {
-        print(
-          'HomeController.getServices forbidden/unauthorized: ${response.statusCode}',
-        );
         return;
       }
 
       var data = _tryDecodeBody(responseBody);
       if (_isHtmlResponse(responseBody) || data == null) {
-        print('HomeController.getServices received HTML or invalid JSON');
         return;
       }
-      print(data);
-      print(response.statusCode);
       if (response.statusCode == 200 ||
           response.statusCode == 201 ||
           response.statusCode == 210) {
         services = (data["data"] as List)
             .map((e) => ServicesModel.fromJson(e))
             .toList();
-        print(data);
-      } else {
-        // showAppSnackbar("خطأ", data?['message'] ?? "حدث خطأ", isError: true);
+        update();
       }
-    } catch (e) {
-      print(e);
-      /* showAppSnackbar(
-        "خطأ",
-        "حدث خطأ أثناء الاتصال. حاول لاحقًا.",
-        isError: true,
-      );*/
-    }
+    } catch (e) {}
   }
 
   getGoldenServices() async {
@@ -308,13 +294,14 @@ class HomeController extends GetxController {
         'Accept-Language': 'ar',
         if (token != null && token.isNotEmpty) 'Authorization': 'Bearer $token',
       };
-      final response = await http.get(
-        Uri.parse(AppApi.getGoldenServices),
-        headers: headers,
-      );
+      final response = await http
+          .get(
+            Uri.parse(AppApi.getGoldenServices),
+            headers: headers,
+          )
+          .timeout(_apiTimeout);
 
       if (response.statusCode == 403 || response.statusCode == 401) {
-        print('HomeController.getGoldenServices: ${response.statusCode}');
         return;
       }
 
@@ -326,10 +313,9 @@ class HomeController extends GetxController {
         goldenServices = (data['data'] as List)
             .map((item) => ServicesModel.fromJson(item))
             .toList();
+        update();
       }
-    } catch (e) {
-      print('Exception loading golden services: $e');
-    }
+    } catch (e) {}
   }
 
   getContactUs() async {
@@ -337,6 +323,7 @@ class HomeController extends GetxController {
       String? token = App.prefs.getString('token');
 
       var headers = {
+        'Accept': 'application/json',
         'Content-Type': 'application/json',
         'Authorization': 'Bearer $token',
         'Accept-Language': 'ar',
@@ -346,37 +333,26 @@ class HomeController extends GetxController {
       var request = http.Request('GET', uri);
 
       request.headers.addAll(headers);
-      var response = await request.send();
-      var responseBody = await response.stream.bytesToString();
+      var response = await request.send().timeout(_apiTimeout);
+      var responseBody =
+          await response.stream.bytesToString().timeout(_apiTimeout);
 
       if (response.statusCode == 403 || response.statusCode == 401) {
-        print('HomeController.getContactUs: ${response.statusCode}');
         return;
       }
 
       var data = _tryDecodeBody(responseBody);
       if (_isHtmlResponse(responseBody) || data == null) {
-        print('HomeController.getContactUs received HTML or invalid JSON');
         return;
       }
-      print(data ?? responseBody);
 
       if (response.statusCode == 200 ||
           response.statusCode == 201 ||
           response.statusCode == 220) {
         contactUsModel = ContactUsModel.fromJson(data["data"]);
-        print("ContactUs Loaded Successfully");
-      } else {
-        // showAppSnackbar("خطأ", data?['message'] ?? "حدث خطأ", isError: true);
+        update();
       }
-    } catch (e) {
-      print(e);
-      /* showAppSnackbar(
-        "خطأ",
-        "حدث خطأ أثناء الاتصال. حاول لاحقًا.",
-        isError: true,
-      );*/
-    }
+    } catch (e) {}
   }
 
   getOffers() async {
@@ -386,30 +362,25 @@ class HomeController extends GetxController {
 
       var request = http.Request('GET', uri);
       request.headers.addAll(headers);
-      var response = await request.send();
-      var responseBody = await response.stream.bytesToString();
+      var response = await request.send().timeout(_heavyApiTimeout);
+      var responseBody =
+          await response.stream.bytesToString().timeout(_heavyApiTimeout);
 
       if (response.statusCode == 403 || response.statusCode == 401) {
-        print('HomeController.getOffers: ${response.statusCode}');
         return;
       }
 
       var data = _tryDecodeBody(responseBody);
 
       if (response.statusCode == 200) {
-        if (data != null) {
+        if (data != null && data['data'] is List) {
           offers = (data['data'] as List)
               .map((e) => Offer.fromJson(e))
               .toList();
-          print("Offers loaded: ${offers.length}");
           update();
         }
-      } else {
-        print("Error loading offers: ${response.statusCode}");
       }
-    } catch (e) {
-      print("Exception loading offers: $e");
-    }
+    } catch (e) {}
   }
 
   getExchangeOffers() async {
@@ -421,30 +392,25 @@ class HomeController extends GetxController {
 
       var request = http.Request('GET', uri);
       request.headers.addAll(headers);
-      var response = await request.send();
-      var responseBody = await response.stream.bytesToString();
+      var response = await request.send().timeout(_heavyApiTimeout);
+      var responseBody =
+          await response.stream.bytesToString().timeout(_heavyApiTimeout);
 
       if (response.statusCode == 403 || response.statusCode == 401) {
-        print('HomeController.getExchangeOffers: ${response.statusCode}');
         return;
       }
 
       var data = _tryDecodeBody(responseBody);
 
       if (response.statusCode == 200) {
-        if (data != null) {
+        if (data != null && data['data'] is List) {
           exchangeOffers = (data['data'] as List)
               .map((e) => Offer.fromJson(e))
               .toList();
-          print("Exchange offers loaded: ${exchangeOffers.length}");
           update();
         }
-      } else {
-        print("Error loading exchange offers: ${response.statusCode}");
       }
-    } catch (e) {
-      print("Exception loading exchange offers: $e");
-    }
+    } catch (e) {}
   }
 
   getAppAppearance() async {
@@ -460,8 +426,9 @@ class HomeController extends GetxController {
       );
       var request = http.Request('GET', uri);
       request.headers.addAll(headers);
-      var response = await request.send();
-      var responseBody = await response.stream.bytesToString();
+      var response = await request.send().timeout(_apiTimeout);
+      var responseBody =
+          await response.stream.bytesToString().timeout(_apiTimeout);
 
       if (response.statusCode == 403 || response.statusCode == 401) {
         print('HomeController.getAppAppearance: ${response.statusCode}');
@@ -523,6 +490,7 @@ class HomeController extends GetxController {
       String? token = App.prefs.getString('token');
 
       var headers = {
+        'Accept': 'application/json',
         'Content-Type': 'application/json',
         'Authorization': 'Bearer $token',
         'Accept-Language': 'ar',
@@ -532,44 +500,33 @@ class HomeController extends GetxController {
       var request = http.Request('GET', uri);
 
       request.headers.addAll(headers);
-      var response = await request.send();
-      var responseBody = await response.stream.bytesToString();
+      var response = await request.send().timeout(_apiTimeout);
+      var responseBody =
+          await response.stream.bytesToString().timeout(_apiTimeout);
 
       if (response.statusCode == 403 || response.statusCode == 401) {
-        print('HomeController.getAboutUs: ${response.statusCode}');
         return;
       }
 
       var data = _tryDecodeBody(responseBody);
       if (_isHtmlResponse(responseBody) || data == null) {
-        print('HomeController.getAboutUs received HTML or invalid JSON');
         return;
       }
-      print(data ?? responseBody);
 
       if (response.statusCode == 200 ||
           response.statusCode == 201 ||
           response.statusCode == 220) {
         aboutUsModel = AboutUsModel.fromJson(data["data"]);
-        print("AboutUs Loaded Successfully");
-      } else {
-        // showAppSnackbar("خطأ", data?['message'] ?? "حدث خطأ", isError: true);
+        update();
       }
-    } catch (e) {
-      print(e);
-      /* showAppSnackbar(
-        "خطأ",
-        "حدث خطأ أثناء الاتصال. حاول لاحقًا.",
-        isError: true,
-      );*/
-    }
+    } catch (e) {}
   }
 
   getUser() async {
     try {
       String? token = App.prefs.getString('token');
-      print(token);
       var headers = {
+        'Accept': 'application/json',
         'Content-Type': 'application/json',
         'Authorization': 'Bearer $token',
         'Accept-Language': 'ar',
@@ -579,23 +536,16 @@ class HomeController extends GetxController {
       var request = http.Request('GET', uri);
 
       request.headers.addAll(headers);
-      var response = await request.send();
-      var responseBody = await response.stream.bytesToString();
-      print(88888);
-      print("${AppApi.baseUrl}/user/find");
-      print(response.statusCode);
-      print(responseBody);
-      print(88888);
+      var response = await request.send().timeout(_apiTimeout);
+      var responseBody =
+          await response.stream.bytesToString().timeout(_apiTimeout);
 
       var data = _tryDecodeBody(responseBody);
-      print(response.statusCode);
       if (response.statusCode == 403 || response.statusCode == 401) {
-        print('HomeController.getUser: ${response.statusCode}');
         return;
       }
 
       if (_isHtmlResponse(responseBody) || data == null) {
-        print('Received HTML or invalid JSON from user/find');
         return;
       }
 
@@ -603,24 +553,12 @@ class HomeController extends GetxController {
           response.statusCode == 201 ||
           response.statusCode == 210 ||
           response.statusCode == 220) {
-        if (data is Map && data['data'] != null) {
-          try {
-            user = UserModel.fromJson(Map<String, dynamic>.from(data['data']));
-          } catch (e) {
-            print('Failed parse user: $e');
-          }
+        if (data is Map && data['data'] is Map) {
+          user = UserModel.fromJson(Map<String, dynamic>.from(data['data']));
+          update();
         }
-      } else {
-        //   showAppSnackbar("خطأ", data?['message'] ?? "حدث خطأ", isError: true);
       }
-    } catch (e) {
-      print(e);
-      /* showAppSnackbar(
-        "خطأ",
-        "حدث خطأ أثناء الاتصال. حاول لاحقًا.",
-        isError: true,
-      );*/
-    }
+    } catch (e) {}
   }
 
   Future<NotificationsResponse?> getNotifications({
@@ -720,7 +658,28 @@ class HomeController extends GetxController {
     super.onInit();
   }
 
-  // Initialize all home data - called on page load and refresh
+  Future<void> _timedCall(
+    String name,
+    Future<dynamic> Function() action,
+    Map<String, int> timingsMs,
+  ) async {
+    final sw = Stopwatch()..start();
+    try {
+      await action();
+      sw.stop();
+      timingsMs[name] = sw.elapsedMilliseconds;
+      print('[HOME_PERF] ✅ $name: ${sw.elapsedMilliseconds} ms');
+    } catch (e) {
+      sw.stop();
+      timingsMs[name] = sw.elapsedMilliseconds;
+      print('[HOME_PERF] ❌ $name FAILED (${sw.elapsedMilliseconds} ms): $e');
+    }
+  }
+
+  // Initialize home data:
+  // Stage 1 loads ONLY the critical Home UI APIs (ads, services, golden services)
+  // so the Home screen opens fast without blocking on heavy/secondary APIs.
+  // Stage 2 loads the remaining APIs in small staggered background batches.
   Future<void> initializeHome({bool force = false}) async {
     if (!force && _hasInitialized) {
       return;
@@ -730,35 +689,125 @@ class HomeController extends GetxController {
     }
 
     _isInitializing = true;
-    isLoading = true;
-    update();
+    // Show full loading skeleton only on first load (not when pulling to refresh existing data)
+    final shouldShowFullLoader = services.isEmpty && banners.isEmpty;
+    if (shouldShowFullLoader) {
+      isLoading = true;
+      update();
+    }
+
+    final stage1Sw = Stopwatch()..start();
+    final Map<String, int> stage1Timings = {};
+
+    print('[HOME_PERF] ================================================');
+    print('[HOME_PERF] 🚀 Stage 1 (Critical Home UI) start (force=$force)');
+
+    final String? userType = App.prefs.getString('type');
+    final bool isAdminOrWorker = userType == '1' || userType == '3';
 
     try {
-      final String? userType = App.prefs.getString('type');
-      final bool isAdminOrWorker = userType == '1' || userType == '3';
-
-      // Call APIs in parallel
+      // Stage 1: Only the 3 APIs required to render the Home Page immediately
       await Future.wait<void>([
-        NotificationServices().getDeviceToken(),
-        getAds(),
-        getServices(),
-        getGoldenServices(),
-        getAboutUs(),
-        getAppAppearance(),
-        getOffers(),
-        getExchangeOffers(),
-        getExchangeRate(),
-        getContactUs(),
-        if (!isAdminOrWorker) getUser(),
-        if (!isAdminOrWorker) getNotifications(),
+        _timedCall('getAds (/banner/get)', () => getAds(), stage1Timings),
+        _timedCall(
+          'getServices (/service/get)',
+          () => getServices(),
+          stage1Timings,
+        ),
+        _timedCall(
+          'getGoldenServices (/service/is_golden)',
+          () => getGoldenServices(),
+          stage1Timings,
+        ),
       ]);
       _hasInitialized = true;
     } catch (e) {
-      print('Error initializing home: $e');
+      print('[HOME_PERF] ❌ Stage 1 error: $e');
     } finally {
+      stage1Sw.stop();
       isLoading = false;
       _isInitializing = false;
       update();
+      print(
+        '[HOME_PERF] 🏁 Stage 1 READY (Home visible): ${stage1Sw.elapsedMilliseconds} ms',
+      );
+    }
+
+    // Stage 2: Load remaining APIs in small staggered background batches (non-blocking)
+    _loadSecondaryHomeData(isAdminOrWorker: isAdminOrWorker);
+  }
+
+  Future<void> _loadSecondaryHomeData({required bool isAdminOrWorker}) async {
+    if (_isLoadingSecondary) return;
+    _isLoadingSecondary = true;
+
+    final stage2Sw = Stopwatch()..start();
+    final Map<String, int> timingsMs = {};
+
+    try {
+      // Batch A: User profile, notifications & appearance (max 3 requests)
+      await Future.wait<void>([
+        if (!isAdminOrWorker)
+          _timedCall('getUser (/user/find)', () => getUser(), timingsMs),
+        if (!isAdminOrWorker)
+          _timedCall(
+            'getNotifications (/notifications)',
+            () => getNotifications(),
+            timingsMs,
+          ),
+        _timedCall(
+          'getAppAppearance (/app-appearance)',
+          () => getAppAppearance(),
+          timingsMs,
+        ),
+      ]);
+
+      // Batch B: Contact, About, external Exchange Rate & FCM token
+      await Future.wait<void>([
+        _timedCall(
+          'getContactUs (/PrivacyPolicy/ContactUs)',
+          () => getContactUs(),
+          timingsMs,
+        ),
+        _timedCall(
+          'getAboutUs (/PrivacyPolicy/About_us)',
+          () => getAboutUs(),
+          timingsMs,
+        ),
+        _timedCall(
+          'getExchangeRate (sypnow.com)',
+          () => getExchangeRate(),
+          timingsMs,
+        ),
+        _timedCall(
+          'FCM getDeviceToken',
+          () => NotificationServices().getDeviceToken().timeout(_apiTimeout),
+          timingsMs,
+        ),
+      ]);
+
+      // Batch C: Heavier catalog APIs (offers & used products)
+      await Future.wait<void>([
+        _timedCall(
+          'getExchangeOffers (/offers/get_exchange)',
+          () => getExchangeOffers(),
+          timingsMs,
+        ),
+        _timedCall('getOffers (/offers/get)', () => getOffers(), timingsMs),
+      ]);
+    } finally {
+      stage2Sw.stop();
+      _isLoadingSecondary = false;
+      final sorted = timingsMs.entries.toList()
+        ..sort((a, b) => b.value.compareTo(a.value));
+      print('[HOME_PERF] --- Stage 2 Background Summary (Slowest First) ---');
+      for (final entry in sorted) {
+        print('[HOME_PERF] ⏱️ ${entry.key} -> ${entry.value} ms');
+      }
+      print(
+        '[HOME_PERF] 🏁 Stage 2 Background DONE: ${stage2Sw.elapsedMilliseconds} ms',
+      );
+      print('[HOME_PERF] ================================================');
     }
   }
 

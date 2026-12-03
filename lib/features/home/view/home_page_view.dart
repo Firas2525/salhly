@@ -11,6 +11,7 @@ import 'package:tutorial_coach_mark/tutorial_coach_mark.dart';
 
 import '../../../app.dart';
 import '../widgets/home_view_body.dart';
+import '../widgets/seasonal_occasion_widgets.dart';
 
 class HomePageView extends StatefulWidget {
   const HomePageView({super.key});
@@ -138,6 +139,12 @@ class _HomePageViewState extends State<HomePageView> {
       },
       child: GetBuilder<HomeController>(
         builder: (homeCtrl) {
+          final occasion = OccasionConfig.fromAppearance(
+            title: homeCtrl.goldenTitle,
+            desc: homeCtrl.goldenDesc,
+            imageUrl: homeCtrl.fullGoldenImage,
+          );
+
           final topHeaderHeight = MediaQuery.of(context).size.height * 0.37;
           // Smooth Parallax: Moves up at 60% scroll speed, and fades out cleanly
           final double parallaxOffset = -(_scrollOffset * 0.65).clamp(0.0, topHeaderHeight + 20);
@@ -185,11 +192,17 @@ class _HomePageViewState extends State<HomePageView> {
                           gradient: LinearGradient(
                             begin: Alignment.topCenter,
                             end: Alignment.bottomCenter,
-                            colors: [
-                              Colors.blue,
-                              Colors.blue.withValues(alpha: 0.25),
-                              Colors.white,
-                            ],
+                            colors: homeCtrl.appTopBackground.isNotEmpty
+                                ? [
+                                    Colors.blue.withValues(alpha: 0.72),
+                                    Colors.blue.withValues(alpha: 0.16),
+                                    Colors.white,
+                                  ]
+                                : [
+                                    Colors.blue,
+                                    Colors.blue.withValues(alpha: 0.25),
+                                    Colors.white,
+                                  ],
                             stops: const [0.0, 0.6, 1.0],
                           ),
                         ),
@@ -236,6 +249,10 @@ class _HomePageViewState extends State<HomePageView> {
                   }
                 },
               ),
+              if (occasion.isActive)
+                Positioned.fill(
+                  child: SeasonalAtmosphereOverlay(occasion: occasion),
+                ),
             ],
           );
         },

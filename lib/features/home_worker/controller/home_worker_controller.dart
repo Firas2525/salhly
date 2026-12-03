@@ -322,20 +322,52 @@ class HomeWorkerController extends GetxController {
       isLoading = true;
       update();
     }
+
+    final totalSw = Stopwatch()..start();
+    final Map<String, int> timingsMs = {};
+
+    Future<void> timed(String name, Future<dynamic> Function() action) async {
+      final sw = Stopwatch()..start();
+      try {
+        await action();
+        sw.stop();
+        timingsMs[name] = sw.elapsedMilliseconds;
+        print('[HOME_PERF] ✅ [Worker] $name: ${sw.elapsedMilliseconds} ms');
+      } catch (e) {
+        sw.stop();
+        timingsMs[name] = sw.elapsedMilliseconds;
+        print(
+          '[HOME_PERF] ❌ [Worker] $name FAILED (${sw.elapsedMilliseconds} ms): $e',
+        );
+      }
+    }
+
+    print('[HOME_PERF] 🚀 Start Worker refreshAllOrders (silent=$silent)');
     try {
       await Future.wait<void>([
-        getPendingOrders(silent: silent),
-        getApprovedOrders(silent: silent),
-        getCompletedOrders(silent: silent),
-        getUser(),
+        timed('maintenance_pending', () => getPendingOrders(silent: silent)),
+        timed('maintenance_approved', () => getApprovedOrders(silent: silent)),
+        timed('maintenance_completed', () => getCompletedOrders(silent: silent)),
+        timed('worker getUser', () => getUser()),
       ]);
     } finally {
+      totalSw.stop();
       _lastRefreshAt = DateTime.now();
       _isRefreshing = false;
       if (!silent) {
         isLoading = false;
       }
       update();
+
+      final sorted = timingsMs.entries.toList()
+        ..sort((a, b) => b.value.compareTo(a.value));
+      print('[HOME_PERF] --- Worker Summary (Slowest First) ---');
+      for (final entry in sorted) {
+        print('[HOME_PERF] ⏱️ [Worker] ${entry.key} -> ${entry.value} ms');
+      }
+      print(
+        '[HOME_PERF] 🏁 TOTAL Worker refreshAllOrders: ${totalSw.elapsedMilliseconds} ms',
+      );
     }
   }
 
