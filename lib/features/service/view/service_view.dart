@@ -239,7 +239,7 @@ class _ServiceViewState extends State<ServiceView> {
                   ),
 
                 // 6. How-It-Works 3-Step Visual Guide
-                if (!ctrl.isLoading)
+                if (!ctrl.isLoading && !_isGolden)
                   SliverToBoxAdapter(child: _buildHowItWorksSection()),
 
                 const SliverToBoxAdapter(child: SizedBox(height: 32)),
@@ -323,53 +323,45 @@ class _ServiceViewState extends State<ServiceView> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 2.5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: _isGolden
-                                ? const Color(0xFFE0F2FE)
-                                : const Color(0xFFF1F5F9),
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(
-                              color: _isGolden
-                                  ? const Color(0xFFBAE6FD)
-                                  : const Color(0xFFE2E8F0),
+                    if (!_isGolden) ...[
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 2.5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF1F5F9),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: const Color(0xFFE2E8F0),
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.verified_rounded,
+                                  size: 13,
+                                  color: Color(0xFF64748B),
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  'خدمة صيانة معتمدة',
+                                  style: GoogleFonts.cairo(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.bold,
+                                    color: const Color(0xFF475569),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                _isGolden
-                                    ? Icons.auto_awesome_rounded
-                                    : Icons.verified_rounded,
-                                size: 13,
-                                color: _isGolden
-                                    ? const Color(0xFF0284C7)
-                                    : const Color(0xFF64748B),
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                _isGolden ? 'خدمة مميزة' : 'خدمة صيانة معتمدة',
-                                style: GoogleFonts.cairo(
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.bold,
-                                  color: _isGolden
-                                      ? const Color(0xFF0369A1)
-                                      : const Color(0xFF475569),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 5),
+                        ],
+                      ),
+                      const SizedBox(height: 5),
+                    ],
                     Text(
                       displayTitle,
                       style: GoogleFonts.cairo(
@@ -381,7 +373,9 @@ class _ServiceViewState extends State<ServiceView> {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      'اختر نوع العطل أو الصيانة المطلوبة ليصلك الفني المختص',
+                      _isGolden
+                          ? 'هذه الخدمة من خدمات تطبيق صلحلي المميزة المقدمة بأعلى جودة واهتمام'
+                          : 'اختر نوع العطل أو الصيانة المطلوبة ليصلك الفني المختص',
                       style: GoogleFonts.cairo(
                         fontSize: 11.5,
                         color: const Color(0xFF64748B),
@@ -664,13 +658,18 @@ class _ServiceViewState extends State<ServiceView> {
                       ),
                       const SizedBox(height: 4),
 
-                      // Contextual Subtitle
+                      // Contextual Subtitle / Sub-service description
                       Text(
-                        'معاينة وتشخيص وإصلاح بإشراف فني مختص',
+                        (s.subServiceDescription != null &&
+                                s.subServiceDescription!.trim().isNotEmpty)
+                            ? s.subServiceDescription!.trim()
+                            : 'معاينة وتشخيص وإصلاح بإشراف فني مختص',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.cairo(
                           color: const Color(0xFF64748B),
                           fontSize: 11,
-                          height: 1.3,
+                          height: 1.35,
                         ),
                       ),
                     ],
@@ -926,11 +925,11 @@ class _ServiceViewState extends State<ServiceView> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'اختر القسم الأقرب لمشكلتك من القائمة أعلاه وأرفق صورة أو تسجيلاً صوتياً للعطل، ليقوم الفني المختص بتشخيص المشكلة وإصلاحها بدقة.',
+                    'أي خدمة مع صلحلي هي خدمة مضمونة ولها مدة كفالة',
                     style: GoogleFonts.cairo(
                       color: Colors.white.withValues(alpha: 0.9),
-                      fontSize: 11.5,
-                      height: 1.4,
+                      fontSize: 12,
+                      height: 1.45,
                     ),
                   ),
                 ],

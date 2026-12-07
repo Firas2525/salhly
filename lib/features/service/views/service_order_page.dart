@@ -98,6 +98,9 @@ class _ServiceOrderPageState extends State<ServiceOrderPage> {
       }
     }
     controller.isGolden = _isGolden;
+    print(
+      "[SUBSERVICE_DEBUG] ServiceOrderPage init => serviceId=${widget.serviceId}, subServiceId=${widget.subServiceId}, isGolden=$_isGolden, orderFields=${controller.selectedSubService?.orderFields}, optionalOrderFields=${controller.selectedSubService?.optionalOrderFields}, orderFieldTitles=${controller.selectedSubService?.orderFieldTitles}, subServiceDescription=${controller.selectedSubService?.subServiceDescription}, notes=${controller.selectedSubService?.notes}",
+    );
     controller.autoFillUserData();
   }
 
@@ -118,7 +121,7 @@ class _ServiceOrderPageState extends State<ServiceOrderPage> {
         elevation: 0,
         backgroundColor: Colors.blue,
         title: Text(
-          'طلب خدمة صيانة',
+          'طلب خدمة',
           style: GoogleFonts.cairo(
             color: Colors.white,
             fontWeight: FontWeight.bold,
@@ -179,7 +182,7 @@ class _ServiceOrderPageState extends State<ServiceOrderPage> {
                       const SizedBox(height: 14),
 
                       // 6. Note / Guarantee Notice Card
-                      _buildNoticeCard(primaryColor),
+                      _buildNoticeCard(ctrl, primaryColor),
                       const SizedBox(height: 20),
 
                       // 7. Submit Button
@@ -247,17 +250,25 @@ class _ServiceOrderPageState extends State<ServiceOrderPage> {
             ? ctrl.selectedSubService!.title
             : null);
     final hasSubName = resolvedSubTitle != null && resolvedSubTitle.isNotEmpty;
-    final imgPath = _resolvedServiceImage.trim();
+    final subDesc = ctrl.selectedSubService?.subServiceDescription;
+    final hasSubDesc = subDesc != null && subDesc.trim().isNotEmpty;
+    final rawImgPath = _resolvedServiceImage.trim();
+    final subModelImg = ctrl.selectedSubService?.fullImageUrl ?? '';
     final fullImgUrl = () {
-      if (imgPath.isEmpty) return '';
-      if (imgPath.startsWith('http://') || imgPath.startsWith('https://')) {
-        return imgPath;
+      if (rawImgPath.isNotEmpty) {
+        if (rawImgPath.startsWith('http://') ||
+            rawImgPath.startsWith('https://')) {
+          return rawImgPath;
+        }
+        final clean = rawImgPath.startsWith('/')
+            ? rawImgPath.substring(1)
+            : rawImgPath;
+        if (clean.startsWith('storage/')) {
+          return 'https://www.salhly.lareenmedco.com/$clean';
+        }
+        return 'https://www.salhly.lareenmedco.com/storage/$clean';
       }
-      final clean = imgPath.startsWith('/') ? imgPath.substring(1) : imgPath;
-      if (clean.startsWith('storage/')) {
-        return 'https://www.salhly.lareenmedco.com/$clean';
-      }
-      return 'https://www.salhly.lareenmedco.com/storage/$clean';
+      return subModelImg;
     }();
 
     return Container(
@@ -281,77 +292,121 @@ class _ServiceOrderPageState extends State<ServiceOrderPage> {
           ),
         ],
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: primaryColor.withValues(alpha: 0.2),
+          Row(
+            children: [
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: primaryColor.withValues(alpha: 0.2),
+                  ),
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(11),
+                  child: fullImgUrl.isNotEmpty
+                      ? CachedNetworkImage(
+                          imageUrl: fullImgUrl,
+                          cacheKey: fullImgUrl,
+                          width: 52,
+                          height: 52,
+                          fit: BoxFit.fill,
+                          memCacheWidth: 160,
+                          memCacheHeight: 160,
+                          fadeInDuration: const Duration(milliseconds: 150),
+                          fadeOutDuration: const Duration(milliseconds: 150),
+                          useOldImageOnUrlChange: true,
+                          errorWidget: (_, __, ___) => Icon(
+                            Icons.handyman_rounded,
+                            color: primaryColor,
+                            size: 24,
+                          ),
+                        )
+                      : Icon(Icons.handyman_rounded, color: primaryColor, size: 24),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      hasServiceName
+                          ? _resolvedServiceTitle
+                          : 'تقديم طلب صيانة فوري',
+                      style: GoogleFonts.cairo(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.bold,
+                        color: const Color(0xFF0F172A),
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      hasSubName
+                          ? 'القسم الفرعي: $resolvedSubTitle'
+                          : 'املأ البيانات التالية لإرسال الطلب للفنيين المختصين',
+                      style: GoogleFonts.cairo(
+                        fontSize: 12,
+                        fontWeight: hasSubName
+                            ? FontWeight.w700
+                            : FontWeight.normal,
+                        color: hasSubName ? primaryColor : Colors.grey.shade600,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (hasSubDesc) ...[
+            const SizedBox(height: 11),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.92),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: const Color(0xFFBAE6FD).withValues(alpha: 0.8),
+                ),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Icon(
+                      Icons.auto_awesome_rounded,
+                      color: primaryColor,
+                      size: 16,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      subDesc.trim(),
+                      style: GoogleFonts.cairo(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFF1E293B),
+                        height: 1.5,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(11),
-              child: fullImgUrl.isNotEmpty
-                  ? CachedNetworkImage(
-                      imageUrl: fullImgUrl,
-                      cacheKey: fullImgUrl,
-                      width: 52,
-                      height: 52,
-                      fit: BoxFit.fill,
-                      memCacheWidth: 160,
-                      memCacheHeight: 160,
-                      fadeInDuration: const Duration(milliseconds: 150),
-                      fadeOutDuration: const Duration(milliseconds: 150),
-                      useOldImageOnUrlChange: true,
-                      errorWidget: (_, __, ___) => Icon(
-                        Icons.handyman_rounded,
-                        color: primaryColor,
-                        size: 24,
-                      ),
-                    )
-                  : Icon(Icons.handyman_rounded, color: primaryColor, size: 24),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  hasServiceName
-                      ? _resolvedServiceTitle
-                      : 'تقديم طلب صيانة فوري',
-                  style: GoogleFonts.cairo(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.bold,
-                    color: const Color(0xFF0F172A),
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  hasSubName
-                      ? 'القسم الفرعي: $resolvedSubTitle'
-                      : 'املأ البيانات التالية لإرسال الطلب للفنيين المختصين',
-                  style: GoogleFonts.cairo(
-                    fontSize: 12,
-                    fontWeight: hasSubName
-                        ? FontWeight.w700
-                        : FontWeight.normal,
-                    color: hasSubName ? primaryColor : Colors.grey.shade600,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ),
+          ],
         ],
       ),
     );
@@ -461,6 +516,8 @@ class _ServiceOrderPageState extends State<ServiceOrderPage> {
               hint: 'أدخل ${ctrl.getFieldTitle('full_name', 'اسمك الكامل')}',
               icon: Icons.person_outline_rounded,
               primaryColor: primaryColor,
+              isOptional: ctrl.isFieldOptional('full_name'),
+              showBadge: true,
             ),
             if (showPhone || showAddress) const SizedBox(height: 12),
           ],
@@ -474,6 +531,8 @@ class _ServiceOrderPageState extends State<ServiceOrderPage> {
               icon: Icons.phone_outlined,
               keyboardType: TextInputType.phone,
               primaryColor: primaryColor,
+              isOptional: ctrl.isFieldOptional('phone_number'),
+              showBadge: true,
             ),
             if (showAddress) const SizedBox(height: 12),
           ],
@@ -486,6 +545,8 @@ class _ServiceOrderPageState extends State<ServiceOrderPage> {
               hint: 'المدينة، الحي، الشارع أو المعلم القريب',
               icon: Icons.location_on_outlined,
               primaryColor: primaryColor,
+              isOptional: ctrl.isFieldOptional('address'),
+              showBadge: true,
             ),
         ],
       ),
@@ -524,16 +585,40 @@ class _ServiceOrderPageState extends State<ServiceOrderPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.description_outlined, color: primaryColor, size: 20),
+              Padding(
+                padding: const EdgeInsets.only(top: 3),
+                child: Icon(
+                  Icons.description_outlined,
+                  color: primaryColor,
+                  size: 20,
+                ),
+              ),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(
-                  descTitle,
-                  style: GoogleFonts.cairo(
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
-                    color: const Color(0xFF0F172A),
+                child: Text.rich(
+                  TextSpan(
+                    text: descTitle,
+                    style: GoogleFonts.cairo(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.bold,
+                      color: const Color(0xFF0F172A),
+                      height: 1.35,
+                    ),
+                    children: [
+                      if (ctrl.selectedSubService?.hasCustomOrderFields ==
+                              true ||
+                          ctrl.isFieldOptional('description')) ...[
+                        const TextSpan(text: '  '),
+                        WidgetSpan(
+                          alignment: PlaceholderAlignment.middle,
+                          child: _buildRequirementBadge(
+                            isOptional: ctrl.isFieldOptional('description'),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
               ),
@@ -613,12 +698,27 @@ class _ServiceOrderPageState extends State<ServiceOrderPage> {
                     ),
                     const SizedBox(width: 8),
                     Flexible(
-                      child: Text(
-                        filesTitle,
-                        style: GoogleFonts.cairo(
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
-                          color: const Color(0xFF0F172A),
+                      child: Text.rich(
+                        TextSpan(
+                          text: filesTitle,
+                          style: GoogleFonts.cairo(
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                            color: const Color(0xFF0F172A),
+                          ),
+                          children: [
+                            if (ctrl.selectedSubService?.hasCustomOrderFields ==
+                                    true ||
+                                ctrl.isFieldOptional('files')) ...[
+                              const TextSpan(text: '  '),
+                              WidgetSpan(
+                                alignment: PlaceholderAlignment.middle,
+                                child: _buildRequirementBadge(
+                                  isOptional: ctrl.isFieldOptional('files'),
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
                       ),
                     ),
@@ -1128,8 +1228,18 @@ class _ServiceOrderPageState extends State<ServiceOrderPage> {
     );
   }
 
-  // 6. Reassurance Notice Card
-  Widget _buildNoticeCard(Color primaryColor) {
+  // 6. Reassurance Notice Card (shows dynamic notes if provided, otherwise default)
+  Widget _buildNoticeCard(RequestServiceController ctrl, Color primaryColor) {
+    final customNotes = ctrl.selectedSubService?.notes;
+    final hasCustomNotes =
+        customNotes != null && customNotes.trim().isNotEmpty;
+
+    final String noticeText = hasCustomNotes
+        ? customNotes.trim()
+        : (_isGolden
+              ? 'طلب مميز: يتم توجيه طلبك للفنيين ذوي التقييمات الأعلى للمعاينة والإنجاز السريع.'
+              : 'عند الوصف بدقة أو إرفاق صورة/صوت، يمكن للفني تقييم وتخمين التكلفة بدقة أسرع.');
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(14),
@@ -1139,24 +1249,28 @@ class _ServiceOrderPageState extends State<ServiceOrderPage> {
         border: Border.all(color: const Color(0xFFBFDBFE)),
       ),
       child: Row(
+        crossAxisAlignment: hasCustomNotes
+            ? CrossAxisAlignment.start
+            : CrossAxisAlignment.center,
         children: [
-          Icon(
-            _isGolden
-                ? Icons.workspace_premium_rounded
-                : Icons.info_outline_rounded,
-            color: primaryColor,
-            size: 22,
+          Padding(
+            padding: EdgeInsets.only(top: hasCustomNotes ? 2 : 0),
+            child: Icon(
+              _isGolden
+                  ? Icons.workspace_premium_rounded
+                  : Icons.info_outline_rounded,
+              color: primaryColor,
+              size: 22,
+            ),
           ),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              _isGolden
-                  ? 'طلب مميز: يتم توجيه طلبك للفنيين ذوي التقييمات الأعلى للمعاينة والإنجاز السريع.'
-                  : 'عند الوصف بدقة أو إرفاق صورة/صوت، يمكن للفني تقييم وتخمين التكلفة بدقة أسرع.',
+              noticeText,
               style: GoogleFonts.cairo(
                 fontSize: 12,
                 color: const Color(0xFF1E40AF),
-                height: 1.35,
+                height: 1.4,
               ),
             ),
           ),
@@ -1203,24 +1317,68 @@ class _ServiceOrderPageState extends State<ServiceOrderPage> {
     );
   }
 
+  Widget _buildRequirementBadge({required bool isOptional}) {
+    if (isOptional) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1.5),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF1F5F9),
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: const Color(0xFFCBD5E1), width: 0.8),
+        ),
+        child: Text(
+          'اختياري',
+          style: GoogleFonts.cairo(
+            fontSize: 10.5,
+            fontWeight: FontWeight.bold,
+            color: const Color(0xFF64748B),
+            height: 1.2,
+          ),
+        ),
+      );
+    }
+    return Text(
+      '*',
+      style: GoogleFonts.cairo(
+        fontSize: 14,
+        fontWeight: FontWeight.bold,
+        color: Colors.redAccent,
+        height: 1.0,
+      ),
+    );
+  }
+
   Widget _buildInputField({
     required TextEditingController controller,
     required String label,
     required String hint,
     required IconData icon,
     required Color primaryColor,
+    bool isOptional = false,
+    bool showBadge = false,
     TextInputType keyboardType = TextInputType.text,
     bool showClearButton = true,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: GoogleFonts.cairo(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w600,
-            color: Colors.grey.shade700,
+        Text.rich(
+          TextSpan(
+            text: label,
+            style: GoogleFonts.cairo(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              color: Colors.grey.shade700,
+            ),
+            children: [
+              if (showBadge) ...[
+                const TextSpan(text: '  '),
+                WidgetSpan(
+                  alignment: PlaceholderAlignment.middle,
+                  child: _buildRequirementBadge(isOptional: isOptional),
+                ),
+              ],
+            ],
           ),
         ),
         const SizedBox(height: 5),

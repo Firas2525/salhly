@@ -59,13 +59,13 @@ class _GoldenServiceCardState extends State<GoldenServiceCard> {
             ),
             boxShadow: [
               BoxShadow(
-                color: Colors.blue.withValues(alpha: 0.35),
+                color: Colors.blue.withValues(alpha: 0.32),
                 blurRadius: 16,
                 spreadRadius: 1,
                 offset: const Offset(0, 6),
               ),
               BoxShadow(
-                color: const Color(0xFF0284C7).withValues(alpha: 0.25),
+                color: Colors.blue.withValues(alpha: 0.22),
                 blurRadius: 8,
                 offset: const Offset(0, 2),
               ),
@@ -99,7 +99,7 @@ class _GoldenServiceCardState extends State<GoldenServiceCard> {
                               gradient: LinearGradient(
                                 begin: Alignment.topRight,
                                 end: Alignment.bottomLeft,
-                                colors: [Colors.blue, Color(0xFF0284C7)],
+                                colors: [Colors.blue, Color(0xFF1E88E5)],
                               ),
                             ),
                             child: const Center(
@@ -116,7 +116,7 @@ class _GoldenServiceCardState extends State<GoldenServiceCard> {
                             gradient: LinearGradient(
                               begin: Alignment.topRight,
                               end: Alignment.bottomLeft,
-                              colors: [Colors.blue, Color(0xFF0284C7)],
+                              colors: [Colors.blue, Color(0xFF1E88E5)],
                             ),
                           ),
                           child: const Center(
@@ -138,9 +138,9 @@ class _GoldenServiceCardState extends State<GoldenServiceCard> {
                         end: Alignment.centerRight,
                         colors: [
                           Colors.transparent,
-                          Colors.blue.withValues(alpha: 0.12),
-                          const Color(0xFF0284C7).withValues(alpha: 0.45),
-                          const Color(0xFF0369A1).withValues(alpha: 0.78),
+                          Colors.blue.withValues(alpha: 0.14),
+                          Colors.blue.withValues(alpha: 0.52),
+                          Colors.blue.withValues(alpha: 0.82),
                         ],
                         stops: const [0.0, 0.28, 0.65, 1.0],
                       ),
@@ -177,9 +177,7 @@ class _GoldenServiceCardState extends State<GoldenServiceCard> {
                               ),
                               boxShadow: [
                                 BoxShadow(
-                                  color: const Color(
-                                    0xFF0284C7,
-                                  ).withValues(alpha: 0.3),
+                                  color: Colors.blue.withValues(alpha: 0.28),
                                   blurRadius: 6,
                                   offset: const Offset(0, 2),
                                 ),
@@ -220,8 +218,8 @@ class _GoldenServiceCardState extends State<GoldenServiceCard> {
                               boxShadow: [
                                 BoxShadow(
                                   color: const Color(
-                                    0xFF0369A1,
-                                  ).withValues(alpha: 0.35),
+                                    0xFF1976D2,
+                                  ).withValues(alpha: 0.32),
                                   blurRadius: 4,
                                   offset: const Offset(0, 1.5),
                                 ),
@@ -250,7 +248,7 @@ class _GoldenServiceCardState extends State<GoldenServiceCard> {
                             height: 1.2,
                             shadows: [
                               Shadow(
-                                color: const Color(0xFF075985).withValues(alpha: 0.90),
+                                color: const Color(0xFF1565C0).withValues(alpha: 0.85),
                                 blurRadius: 6,
                                 offset: const Offset(0, 1.5),
                               ),

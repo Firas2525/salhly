@@ -40,13 +40,11 @@ class ServiceController extends GetxController {
       };
       var uri = Uri.parse("${AppApi.baseUrl}/service/get_SubService?service_id=$id");
 
-      print("\n================== [GET SubServices] ==================");
-      print("URL: $uri");
+      print("[SUBSERVICE_DEBUG] GET SubServices URL: $uri");
 
       var response = await http.get(uri, headers: headers);
-      print("Status Code: ${response.statusCode}");
-      print("Response Body:\n${response.body}");
-      print("========================================================\n");
+      print("[SUBSERVICE_DEBUG] Status Code: ${response.statusCode}");
+      print("[SUBSERVICE_DEBUG] Response Body: ${response.body}");
 
       if (response.statusCode == 403 || response.statusCode == 401) {
         await App.prefs.clear();

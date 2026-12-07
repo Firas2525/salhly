@@ -71,7 +71,8 @@ void main() async {
     },
     zoneSpecification: ZoneSpecification(
       print: (Zone self, ZoneDelegate parent, Zone zone, String line) {
-        if (line.startsWith('[HOME_PERF]')) {
+        if (line.startsWith('[HOME_PERF]') ||
+            line.startsWith('[SUBSERVICE_DEBUG]')) {
           parent.print(zone, line);
         }
       },

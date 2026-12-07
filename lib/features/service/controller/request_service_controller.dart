@@ -46,6 +46,10 @@ class RequestServiceController extends GetxController {
     return selectedSubService?.isFieldVisible(fieldKey) ?? true;
   }
 
+  bool isFieldOptional(String fieldKey) {
+    return selectedSubService?.isFieldOptional(fieldKey) ?? false;
+  }
+
   bool isFieldRequired(String fieldKey) {
     return selectedSubService?.isFieldRequired(fieldKey) ?? true;
   }
@@ -67,7 +71,12 @@ class RequestServiceController extends GetxController {
       final uri = Uri.parse(
         "${AppApi.baseUrl}/service/get_SubService?service_id=$serviceId",
       );
+      print("[SUBSERVICE_DEBUG] loadSubServiceDetails URL: $uri");
       final response = await http.get(uri, headers: headers);
+      print(
+        "[SUBSERVICE_DEBUG] loadSubServiceDetails Status: ${response.statusCode}",
+      );
+      print("[SUBSERVICE_DEBUG] loadSubServiceDetails Body: ${response.body}");
       if (response.statusCode >= 200 && response.statusCode < 300) {
         final data = jsonDecode(response.body);
         List<SubServiceModel> loaded = [];
@@ -103,6 +112,10 @@ class RequestServiceController extends GetxController {
             selectedSubService = subServices.first;
           }
 
+          print(
+            "[SUBSERVICE_DEBUG] Selected SubService => id=${selectedSubService?.id}, title=${selectedSubService?.title}, isGolden=${selectedSubService?.isGolden}, orderFields=${selectedSubService?.orderFields}, optionalOrderFields=${selectedSubService?.optionalOrderFields}, orderFieldTitles=${selectedSubService?.orderFieldTitles}, subServiceDescription=${selectedSubService?.subServiceDescription}, notes=${selectedSubService?.notes}",
+          );
+
           if (selectedSubService != null && selectedSubService!.isGolden) {
             isGolden = true;
           }
@@ -110,7 +123,7 @@ class RequestServiceController extends GetxController {
         }
       }
     } catch (e) {
-      print('Error loading subservice details: $e');
+      print('[SUBSERVICE_DEBUG] Error loading subservice details: $e');
     }
   }
 

@@ -50,7 +50,19 @@ class _HomeNavigationViewState extends State<HomeNavigationView> {
       },
       child: Scaffold(
         drawer: const HomeDrawer(),
-        body: IndexedStack(index: _selectedIndex, children: _pages),
+        body: IndexedStack(
+          index: _selectedIndex,
+          children: [
+            TickerMode(
+              enabled: _selectedIndex == 0,
+              child: _pages[0],
+            ),
+            _pages[1],
+            _pages[2],
+            _pages[3],
+            _pages[4],
+          ],
+        ),
         extendBody: true,
         bottomNavigationBar: SafeArea(
           top: false,

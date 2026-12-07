@@ -239,15 +239,19 @@ class _HomePageViewState extends State<HomePageView> {
                     ),
                   ),
                 ),
-              HomeViewBody(
-                logoKey: logoKey,
-                onScrollOffset: (offset) {
-                  if ((offset - _scrollOffset).abs() > 2.0) {
-                    setState(() {
-                      _scrollOffset = offset;
-                    });
-                  }
-                },
+              WindSwayWrapper(
+                enabled: occasion.hasWind,
+                intensity: occasion.windPower,
+                child: HomeViewBody(
+                  logoKey: logoKey,
+                  onScrollOffset: (offset) {
+                    if ((offset - _scrollOffset).abs() > 2.0) {
+                      setState(() {
+                        _scrollOffset = offset;
+                      });
+                    }
+                  },
+                ),
               ),
               if (occasion.isActive)
                 Positioned.fill(
