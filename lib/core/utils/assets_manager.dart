@@ -122,5 +122,6 @@ class ImgAsset {
   static const String nurseIcon = 'assets/images/nurse 1.png';
   static const String whatsIcon = 'assets/images/whatsapp 1.png';
   static const String carBackground = 'assets/images/cars_background.png';
+  static const String gallerySignage = 'assets/images/gallery_signage.jpg';
 
 }

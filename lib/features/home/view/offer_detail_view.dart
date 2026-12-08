@@ -76,7 +76,8 @@ class _OfferDetailViewState extends State<OfferDetailView> {
       final response = await request.send();
       final data = jsonDecode(await response.stream.bytesToString());
 
-      if (response.statusCode == 200 && data['data'] != null) {
+      if (!mounted) return;
+      if (response.statusCode == 200 && data is Map && data['data'] is Map) {
         setState(() {
           offer = Offer.fromJson(data['data']);
           isLoading = false;
@@ -86,21 +87,23 @@ class _OfferDetailViewState extends State<OfferDetailView> {
         showAppSnackbar("تنبيه", "فشل في تحميل تفاصيل العرض", isError: true);
       }
     } catch (e) {
+      if (!mounted) return;
       setState(() => isLoading = false);
       showAppSnackbar("خطأ", "حدث خطأ أثناء الاتصال بالخادم", isError: true);
     }
   }
 
   Future<void> _openWhatsApp() async {
-    if (offer == null || offer!.whatsapp.trim().isEmpty) {
+    if (offer == null || !offer!.hasWhatsapp) {
       showAppSnackbar('تنبيه', 'رقم الواتساب غير متوفر', isError: true);
       return;
     }
     var phone = offer!.whatsapp.replaceAll(RegExp(r'[^0-9+]'), '');
     if (phone.startsWith('00')) phone = phone.substring(2);
     if (phone.startsWith('+')) phone = phone.substring(1);
+    final inquiryTarget = offer!.hasName ? '"${offer!.name}"' : 'هذا المنتج';
     final text = Uri.encodeComponent(
-      'مرحباً، أود الاستفسار عن المنتج المعروض في صلحلي: "${offer!.name}"',
+      'مرحباً، أود الاستفسار عن المنتج المعروض في صلحلي: $inquiryTarget',
     );
     final whatsappAppUri = Uri.parse('whatsapp://send?phone=$phone&text=$text');
     final whatsappWebUri = Uri.parse('https://wa.me/$phone?text=$text');
@@ -169,7 +172,7 @@ class _OfferDetailViewState extends State<OfferDetailView> {
                     ),
 
                     // 3. Thumbnails Row (if more than 1 image)
-                    if (offer!.images.length > 1)
+                    if (offer!.validImages.length > 1)
                       SliverToBoxAdapter(
                         child: Padding(
                           padding: const EdgeInsets.only(bottom: 12),
@@ -186,17 +189,23 @@ class _OfferDetailViewState extends State<OfferDetailView> {
                     ),
 
                     // 5. Product Description Card
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                        child: _buildDescriptionCard(),
+                    if (offer!.hasDescription)
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                          child: _buildDescriptionCard(),
+                        ),
                       ),
-                    ),
 
                     // 6. Trust & Security Badges
                     SliverToBoxAdapter(
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        padding: EdgeInsets.fromLTRB(
+                          16,
+                          offer!.hasDescription ? 0 : 12,
+                          16,
+                          0,
+                        ),
                         child: _buildTrustFeaturesCard(),
                       ),
                     ),
@@ -207,7 +216,9 @@ class _OfferDetailViewState extends State<OfferDetailView> {
                     ),
                   ],
                 ),
-      bottomNavigationBar: (!isLoading && offer != null)
+      bottomNavigationBar: (!isLoading &&
+              offer != null &&
+              (offer!.isSold || offer!.hasPhone || offer!.hasWhatsapp))
           ? _buildBottomActionBar()
           : null,
     );
@@ -217,7 +228,7 @@ class _OfferDetailViewState extends State<OfferDetailView> {
   // 1. Hero Image Gallery
   // ===========================================================================
   Widget _buildImageGallerySection() {
-    final images = offer!.images;
+    final images = offer!.validImages;
     final hasImages = images.isNotEmpty;
 
     return Container(
@@ -559,7 +570,8 @@ class _OfferDetailViewState extends State<OfferDetailView> {
   // 2. Thumbnails Strip
   // ===========================================================================
   Widget _buildThumbnailsStrip() {
-    final images = offer!.images;
+    final images = offer!.validImages;
+    if (images.isEmpty) return const SizedBox.shrink();
     return SizedBox(
       height: 56,
       child: ListView.separated(
@@ -673,34 +685,38 @@ class _OfferDetailViewState extends State<OfferDetailView> {
               ),
             ],
           ),
-          const SizedBox(height: 10),
-
           // Product Name
-          SelectableText(
-            offer!.name,
-            style: GoogleFonts.cairo(
-              fontSize: 19,
-              fontWeight: FontWeight.w900,
-              color: const Color(0xFF0F172A),
-              height: 1.35,
+          if (offer!.hasName) ...[
+            const SizedBox(height: 10),
+            SelectableText(
+              offer!.name,
+              style: GoogleFonts.cairo(
+                fontSize: 19,
+                fontWeight: FontWeight.w900,
+                color: const Color(0xFF0F172A),
+                height: 1.35,
+              ),
             ),
-          ),
-          const SizedBox(height: 14),
+          ],
 
           // Price Section Banner (Dual-Currency Showcase Card)
-          GetBuilder<HomeController>(
-            builder: (homeCtrl) {
-              final rate = homeCtrl.usdSypRate;
-              final usdPriceText =
-                  ExchangeRateService.formatUsdPrice(offer!.newPrice);
-              final sypPriceText = ExchangeRateService.formatSypFromUsd(
-                offer!.newPrice,
-                rate,
-              );
+          if (offer!.hasNewPrice)
+            GetBuilder<HomeController>(
+              builder: (homeCtrl) {
+                final rate = homeCtrl.usdSypRate;
+                final usdPriceText =
+                    ExchangeRateService.formatUsdPrice(offer!.newPrice);
+                if (usdPriceText.isEmpty) return const SizedBox.shrink();
+                final sypPriceText = ExchangeRateService.formatSypFromUsd(
+                  offer!.newPrice,
+                  rate,
+                );
 
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
+                return Padding(
+                  padding: const EdgeInsets.only(top: 14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
                   Row(
                     children: [
                       // USD Primary Card
@@ -849,9 +865,10 @@ class _OfferDetailViewState extends State<OfferDetailView> {
                     ),
                   ],
                 ],
-              );
-            },
-          ),
+              ),
+            );
+          },
+        ),
         ],
       ),
     );
@@ -1157,8 +1174,10 @@ class _OfferDetailViewState extends State<OfferDetailView> {
   // 7. Fullscreen Photo Viewer Dialog
   // ===========================================================================
   void _openImageViewer(List<String> imageUrls, int initialIndex) {
-    if (imageUrls.isEmpty) return;
-    final imageProviders = imageUrls
+    final validUrls = imageUrls.where((u) => u.trim().isNotEmpty).toList();
+    if (validUrls.isEmpty) return;
+    final safeIndex = initialIndex.clamp(0, validUrls.length - 1);
+    final imageProviders = validUrls
         .map((url) => CachedNetworkImageProvider(url))
         .toList();
 
@@ -1171,7 +1190,7 @@ class _OfferDetailViewState extends State<OfferDetailView> {
           children: [
             PhotoViewGallery.builder(
               itemCount: imageProviders.length,
-              pageController: PageController(initialPage: initialIndex),
+              pageController: PageController(initialPage: safeIndex),
               builder: (context, index) {
                 return PhotoViewGalleryPageOptions(
                   imageProvider: imageProviders[index],

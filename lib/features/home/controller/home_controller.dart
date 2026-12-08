@@ -375,6 +375,7 @@ class HomeController extends GetxController {
       if (response.statusCode == 200) {
         if (data != null && data['data'] is List) {
           offers = (data['data'] as List)
+              .whereType<Map>()
               .map((e) => Offer.fromJson(e))
               .toList();
           update();
@@ -405,6 +406,7 @@ class HomeController extends GetxController {
       if (response.statusCode == 200) {
         if (data != null && data['data'] is List) {
           exchangeOffers = (data['data'] as List)
+              .whereType<Map>()
               .map((e) => Offer.fromJson(e))
               .toList();
           update();
@@ -775,7 +777,7 @@ class HomeController extends GetxController {
           timingsMs,
         ),
         _timedCall(
-          'getExchangeRate (sypnow.com)',
+          'getExchangeRate (multi-api)',
           () => getExchangeRate(),
           timingsMs,
         ),

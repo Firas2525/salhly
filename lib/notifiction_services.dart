@@ -1,5 +1,6 @@
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'dart:convert';
+import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 import '../../../app.dart';
@@ -72,7 +73,7 @@ class NotificationServices {
 
   void initLocalNotifications() async {
     var androidInitializationSettings =
-        const AndroidInitializationSettings('@mipmap/ic_launcher');
+        const AndroidInitializationSettings('@drawable/ic_stat_notification');
     var iosInitializationSettings = const DarwinInitializationSettings(
       requestAlertPermission: true,
       requestBadgePermission: true,
@@ -143,6 +144,9 @@ class NotificationServices {
       'salhly_sound_channel',
       'إشعارات صلحلي',
       channelDescription: 'قناة إشعارات تطبيق صلحلي بنغمة مخصصة',
+      icon: '@drawable/ic_stat_notification',
+      color: Color(0xFF0284C7),
+      largeIcon: DrawableResourceAndroidBitmap('@mipmap/ic_launcher'),
       importance: Importance.max,
       priority: Priority.max,
       playSound: true,

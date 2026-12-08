@@ -18,6 +18,23 @@ int _parseInt(dynamic value) {
   return 0;
 }
 
+String _parseString(dynamic value) {
+  if (value == null) return '';
+  final str = value.toString().trim();
+  if (str.toLowerCase() == 'null') return '';
+  return str;
+}
+
+bool _hasPositiveOrValidPrice(String raw) {
+  final cleaned = raw.trim();
+  if (cleaned.isEmpty) return false;
+  final numeric = double.tryParse(cleaned.replaceAll(',', ''));
+  if (numeric != null) {
+    return numeric > 0;
+  }
+  return true;
+}
+
 class OfferImage {
   final int id;
   final String image;
@@ -25,11 +42,20 @@ class OfferImage {
 
   OfferImage({required this.id, required this.image, required this.imageUrl});
 
-  factory OfferImage.fromJson(Map<String, dynamic> json) {
+  bool get hasValidUrl => imageUrl.trim().isNotEmpty;
+
+  factory OfferImage.fromJson(dynamic raw) {
+    final json = raw is Map ? Map<String, dynamic>.from(raw) : <String, dynamic>{};
+    final image = _parseString(json['image']);
+    var imageUrl = _parseString(json['image_url']);
+    if (imageUrl.isEmpty &&
+        (image.startsWith('http://') || image.startsWith('https://'))) {
+      imageUrl = image;
+    }
     return OfferImage(
-      id: json['id'],
-      image: json['image'],
-      imageUrl: json['image_url'],
+      id: _parseInt(json['id']),
+      image: image,
+      imageUrl: imageUrl,
     );
   }
 }
@@ -63,22 +89,43 @@ class Offer {
     required this.images,
   });
 
-  factory Offer.fromJson(Map<String, dynamic> json) {
+  bool get hasName => name.trim().isNotEmpty;
+  bool get hasDescription => description.trim().isNotEmpty;
+  bool get hasOldPrice => _hasPositiveOrValidPrice(oldPrice);
+  bool get hasNewPrice => _hasPositiveOrValidPrice(newPrice);
+  bool get hasPhone => phone.trim().isNotEmpty;
+  bool get hasWhatsapp => whatsapp.trim().isNotEmpty;
+  List<OfferImage> get validImages =>
+      images.where((img) => img.hasValidUrl).toList();
+  String get primaryImageUrl {
+    final valid = validImages;
+    return valid.isNotEmpty ? valid.first.imageUrl : '';
+  }
+
+  factory Offer.fromJson(dynamic raw) {
+    final json = raw is Map ? Map<String, dynamic>.from(raw) : <String, dynamic>{};
+    final rawImages = json['images'];
+    final parsedImages = rawImages is List
+        ? rawImages
+            .whereType<Map>()
+            .map((e) => OfferImage.fromJson(e))
+            .where((img) => img.hasValidUrl)
+            .toList()
+        : <OfferImage>[];
+
     return Offer(
-      id: json['id'],
-      name: json['name'],
-      description: json['description'],
-      oldPrice: json['old_price'],
-      newPrice: json['new_price'],
-      whatsapp: json['whatsapp'],
-      phone: json['phone'],
+      id: _parseInt(json['id']),
+      name: _parseString(json['name']),
+      description: _parseString(json['description']),
+      oldPrice: _parseString(json['old_price']),
+      newPrice: _parseString(json['new_price']),
+      whatsapp: _parseString(json['whatsapp']),
+      phone: _parseString(json['phone']),
       status: _parseInt(json['status']),
       isSold: _parseBool(json['is_sold']),
       isUsed: _parseBool(json['is_used']),
       isOffer: _parseBool(json['is_offer']),
-      images: (json['images'] as List)
-          .map((e) => OfferImage.fromJson(e))
-          .toList(),
+      images: parsedImages,
     );
   }
 }

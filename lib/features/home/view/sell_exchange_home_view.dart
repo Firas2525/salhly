@@ -634,9 +634,13 @@ class _UsedProductCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final usdPriceText = ExchangeRateService.formatUsdPrice(offer.newPrice);
-    final sypPriceText =
-        ExchangeRateService.formatSypFromUsd(offer.newPrice, usdSypRate);
+    final primaryImageUrl = offer.primaryImageUrl;
+    final usdPriceText = offer.hasNewPrice
+        ? ExchangeRateService.formatUsdPrice(offer.newPrice)
+        : '';
+    final sypPriceText = offer.hasNewPrice
+        ? ExchangeRateService.formatSypFromUsd(offer.newPrice, usdSypRate)
+        : null;
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -680,9 +684,9 @@ class _UsedProductCard extends StatelessWidget {
                       width: double.infinity,
                       height: 114,
                       color: const Color(0xFFF1F5F9),
-                      child: offer.images.isNotEmpty
+                      child: primaryImageUrl.isNotEmpty
                           ? CachedNetworkImage(
-                              imageUrl: offer.images.first.imageUrl,
+                              imageUrl: primaryImageUrl,
                               fit: BoxFit.contain,
                               placeholder: (_, __) => Container(
                                 color: const Color(0xFFE2E8F0),
@@ -716,24 +720,25 @@ class _UsedProductCard extends StatelessWidget {
                   ),
 
                   // Gradient overlay on image bottom
-                  Positioned(
-                    bottom: 0,
-                    left: 0,
-                    right: 0,
-                    height: 36,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.bottomCenter,
-                          end: Alignment.topCenter,
-                          colors: [
-                            Colors.black.withOpacity(0.45),
-                            Colors.transparent,
-                          ],
+                  if (usdPriceText.isNotEmpty)
+                    Positioned(
+                      bottom: 0,
+                      left: 0,
+                      right: 0,
+                      height: 36,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.bottomCenter,
+                            end: Alignment.topCenter,
+                            colors: [
+                              Colors.black.withOpacity(0.45),
+                              Colors.transparent,
+                            ],
+                          ),
                         ),
                       ),
                     ),
-                  ),
 
                   // Floating Status Badge (isSold -> تم البيع, isOffer -> عرض, isUsed -> مستعمل)
                   if (offer.isSold || offer.isOffer || offer.isUsed)
@@ -796,64 +801,65 @@ class _UsedProductCard extends StatelessWidget {
                     ),
 
                   // Floating Sapphire Glass USD Price Pill on Image Bottom-Left
-                  Positioned(
-                    bottom: 7,
-                    left: 7,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
-                      child: BackdropFilter(
-                        filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 9,
-                            vertical: 3.5,
-                          ),
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: [
-                                Color(0xFF0284C7),
-                                Color(0xFF1D4ED8),
-                              ],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
+                  if (usdPriceText.isNotEmpty)
+                    Positioned(
+                      bottom: 7,
+                      left: 7,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: BackdropFilter(
+                          filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 3.5,
                             ),
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(
-                              color: Colors.white.withOpacity(0.45),
-                              width: 1,
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color:
-                                    const Color(0xFF1D4ED8).withOpacity(0.38),
-                                blurRadius: 8,
-                                offset: const Offset(0, 2),
-                              ),
-                            ],
-                          ),
-                          child: Directionality(
-                            textDirection: TextDirection.ltr,
-                            child: Text(
-                              usdPriceText,
-                              style: GoogleFonts.cairo(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w900,
-                                fontSize: 12,
-                                height: 1.2,
-                                shadows: [
-                                  Shadow(
-                                    color: Colors.black.withOpacity(0.28),
-                                    blurRadius: 3,
-                                    offset: const Offset(0, 1),
-                                  ),
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                colors: [
+                                  Color(0xFF0284C7),
+                                  Color(0xFF1D4ED8),
                                 ],
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                              ),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: Colors.white.withOpacity(0.45),
+                                width: 1,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: const Color(0xFF1D4ED8)
+                                      .withOpacity(0.38),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: Directionality(
+                              textDirection: TextDirection.ltr,
+                              child: Text(
+                                usdPriceText,
+                                style: GoogleFonts.cairo(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 12,
+                                  height: 1.2,
+                                  shadows: [
+                                    Shadow(
+                                      color: Colors.black.withOpacity(0.28),
+                                      blurRadius: 3,
+                                      offset: const Offset(0, 1),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
                         ),
                       ),
                     ),
-                  ),
                 ],
               ),
 
@@ -869,57 +875,62 @@ class _UsedProductCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           // Title with Icon
-                          Row(
-                            children: [
-                              const Icon(
-                                Icons.sell_rounded,
-                                size: 13.5,
-                                color: Colors.blue,
-                              ),
-                              const SizedBox(width: 4),
-                              Expanded(
-                                child: Text(
-                                  offer.name,
-                                  style: GoogleFonts.cairo(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 12.5,
-                                    color: const Color(0xFF0F172A),
-                                    height: 1.2,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
+                          if (offer.hasName)
+                            Row(
+                              children: [
+                                const Icon(
+                                  Icons.sell_rounded,
+                                  size: 13.5,
+                                  color: Colors.blue,
                                 ),
-                              ),
-                            ],
-                          ),
-
-                          const SizedBox(height: 2),
-
-                          // Description with Icon
-                          Row(
-                            children: [
-                              Icon(
-                                Icons.notes_rounded,
-                                size: 12.5,
-                                color: Colors.grey.shade500,
-                              ),
-                              const SizedBox(width: 4),
-                              Expanded(
-                                child: Text(
-                                  offer.description.replaceAll('\n', ' ').trim(),
-                                  style: GoogleFonts.cairo(
-                                    color: const Color(0xFF64748B),
-                                    fontSize: 10.5,
-                                    height: 1.2,
+                                const SizedBox(width: 4),
+                                Expanded(
+                                  child: Text(
+                                    offer.name,
+                                    style: GoogleFonts.cairo(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 12.5,
+                                      color: const Color(0xFF0F172A),
+                                      height: 1.2,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                   ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
                                 ),
-                              ),
-                            ],
-                          ),
+                              ],
+                            ),
 
-                          if (sypPriceText != null) ...[
+                          if (offer.hasDescription) ...[
+                            if (offer.hasName) const SizedBox(height: 2),
+
+                            // Description with Icon
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.notes_rounded,
+                                  size: 12.5,
+                                  color: Colors.grey.shade500,
+                                ),
+                                const SizedBox(width: 4),
+                                Expanded(
+                                  child: Text(
+                                    offer.description
+                                        .replaceAll('\n', ' ')
+                                        .trim(),
+                                    style: GoogleFonts.cairo(
+                                      color: const Color(0xFF64748B),
+                                      fontSize: 10.5,
+                                      height: 1.2,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+
+                          if (sypPriceText != null && sypPriceText.isNotEmpty) ...[
                             const SizedBox(height: 5),
                             Container(
                               width: double.infinity,
@@ -966,118 +977,123 @@ class _UsedProductCard extends StatelessWidget {
                       ),
 
                       // 3. Action Buttons (Call & WhatsApp)
-                      Row(
-                        children: [
-                          // Call Button
-                          Expanded(
-                            child: Material(
-                              color: Colors.transparent,
-                              child: InkWell(
-                                onTap: () async {
-                                  if (offer.phone.isNotEmpty) {
-                                    await dialPhoneNumber(offer.phone);
-                                  }
-                                },
-                                borderRadius: BorderRadius.circular(8),
-                                child: Container(
-                                  height: 29,
-                                  decoration: BoxDecoration(
-                                    gradient: const LinearGradient(
-                                      colors: [
-                                        Colors.blue,
-                                        Color(0xFF1976D2),
-                                      ],
-                                      begin: Alignment.topCenter,
-                                      end: Alignment.bottomCenter,
-                                    ),
+                      if (offer.hasPhone || offer.hasWhatsapp)
+                        Row(
+                          children: [
+                            // Call Button
+                            if (offer.hasPhone)
+                              Expanded(
+                                child: Material(
+                                  color: Colors.transparent,
+                                  child: InkWell(
+                                    onTap: () async {
+                                      await dialPhoneNumber(offer.phone);
+                                    },
                                     borderRadius: BorderRadius.circular(8),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: Colors.blue.withOpacity(0.35),
-                                        blurRadius: 4,
-                                        offset: const Offset(0, 1.5),
-                                      ),
-                                    ],
-                                  ),
-                                  child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      const Icon(
-                                        Icons.phone_rounded,
-                                        size: 13,
-                                        color: Colors.white,
-                                      ),
-                                      const SizedBox(width: 3.5),
-                                      Text(
-                                        'اتصال',
-                                        style: GoogleFonts.cairo(
-                                          color: Colors.white,
-                                          fontWeight: FontWeight.w700,
-                                          fontSize: 10.5,
+                                    child: Container(
+                                      height: 29,
+                                      decoration: BoxDecoration(
+                                        gradient: const LinearGradient(
+                                          colors: [
+                                            Colors.blue,
+                                            Color(0xFF1976D2),
+                                          ],
+                                          begin: Alignment.topCenter,
+                                          end: Alignment.bottomCenter,
                                         ),
+                                        borderRadius: BorderRadius.circular(8),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color:
+                                                Colors.blue.withOpacity(0.35),
+                                            blurRadius: 4,
+                                            offset: const Offset(0, 1.5),
+                                          ),
+                                        ],
                                       ),
-                                    ],
+                                      child: Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          const Icon(
+                                            Icons.phone_rounded,
+                                            size: 13,
+                                            color: Colors.white,
+                                          ),
+                                          const SizedBox(width: 3.5),
+                                          Text(
+                                            'اتصال',
+                                            style: GoogleFonts.cairo(
+                                              color: Colors.white,
+                                              fontWeight: FontWeight.w700,
+                                              fontSize: 10.5,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                          ),
 
-                          const SizedBox(width: 6),
+                            if (offer.hasPhone && offer.hasWhatsapp)
+                              const SizedBox(width: 6),
 
-                          // WhatsApp Button
-                          Expanded(
-                            child: Material(
-                              color: Colors.transparent,
-                              child: InkWell(
-                                onTap: () => _openWhatsApp(offer.whatsapp),
-                                borderRadius: BorderRadius.circular(8),
-                                child: Container(
-                                  height: 29,
-                                  decoration: BoxDecoration(
-                                    gradient: const LinearGradient(
-                                      colors: [
-                                        Color(0xFF16A34A),
-                                        Color(0xFF15803D),
-                                      ],
-                                      begin: Alignment.topCenter,
-                                      end: Alignment.bottomCenter,
-                                    ),
+                            // WhatsApp Button
+                            if (offer.hasWhatsapp)
+                              Expanded(
+                                child: Material(
+                                  color: Colors.transparent,
+                                  child: InkWell(
+                                    onTap: () => _openWhatsApp(offer.whatsapp),
                                     borderRadius: BorderRadius.circular(8),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: const Color(0xFF16A34A)
-                                            .withOpacity(0.3),
-                                        blurRadius: 4,
-                                        offset: const Offset(0, 1.5),
-                                      ),
-                                    ],
-                                  ),
-                                  child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      const FaIcon(
-                                        FontAwesomeIcons.whatsapp,
-                                        size: 13,
-                                        color: Colors.white,
-                                      ),
-                                      const SizedBox(width: 3.5),
-                                      Text(
-                                        'واتساب',
-                                        style: GoogleFonts.cairo(
-                                          color: Colors.white,
-                                          fontWeight: FontWeight.w700,
-                                          fontSize: 10.5,
+                                    child: Container(
+                                      height: 29,
+                                      decoration: BoxDecoration(
+                                        gradient: const LinearGradient(
+                                          colors: [
+                                            Color(0xFF16A34A),
+                                            Color(0xFF15803D),
+                                          ],
+                                          begin: Alignment.topCenter,
+                                          end: Alignment.bottomCenter,
                                         ),
+                                        borderRadius: BorderRadius.circular(8),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: const Color(0xFF16A34A)
+                                                .withOpacity(0.3),
+                                            blurRadius: 4,
+                                            offset: const Offset(0, 1.5),
+                                          ),
+                                        ],
                                       ),
-                                    ],
+                                      child: Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          const FaIcon(
+                                            FontAwesomeIcons.whatsapp,
+                                            size: 13,
+                                            color: Colors.white,
+                                          ),
+                                          const SizedBox(width: 3.5),
+                                          Text(
+                                            'واتساب',
+                                            style: GoogleFonts.cairo(
+                                              color: Colors.white,
+                                              fontWeight: FontWeight.w700,
+                                              fontSize: 10.5,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                          ),
-                        ],
-                      ),
+                          ],
+                        ),
                     ],
                   ),
                 ),

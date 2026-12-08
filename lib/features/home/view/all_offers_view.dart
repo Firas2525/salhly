@@ -8,6 +8,7 @@ import 'package:salhly/core/utils/phone_utils.dart';
 import 'package:salhly/features/home/controller/home_controller.dart';
 import 'package:salhly/features/home/model/offer_model.dart';
 import 'package:salhly/features/home/view/about_contact_view.dart';
+import 'package:salhly/features/home/view/gallery_info_view.dart';
 import 'package:salhly/features/home/view/offer_detail_view.dart';
 import 'package:salhly/features/home/widgets/animated_logo.dart';
 import 'package:salhly/features/notifications/view/notifications_page.dart';
@@ -95,11 +96,12 @@ class _AllOffersViewState extends State<AllOffersView> {
 
         // Filtering by search text and status
         final filteredOffers = rawOffers.where((offer) {
-          final matchesSearch = _search.trim().isEmpty ||
+          final matchesSearch =
+              _search.trim().isEmpty ||
               offer.name.toLowerCase().contains(_search.trim().toLowerCase()) ||
-              offer.description
-                  .toLowerCase()
-                  .contains(_search.trim().toLowerCase());
+              offer.description.toLowerCase().contains(
+                _search.trim().toLowerCase(),
+              );
 
           final matchesFilter = switch (_selectedFilter) {
             OfferFilterType.all => true,
@@ -155,180 +157,222 @@ class _AllOffersViewState extends State<AllOffersView> {
                     actions: const [],
                   ),
 
-                // 2. Exchange Rate Banner + Search & Filter Bar Section below Header
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        // Exchange Rate Banner
-                        _buildExchangeRateBanner(homeCtrl),
-                        const SizedBox(height: 10),
+                  // 2. Gallery Signage + Exchange Rate Banner + Search & Filter Bar
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (!widget.useExchangeOffers) ...[
+                            _buildGallerySignageBanner(context),
+                            const SizedBox(height: 12),
+                          ],
+                          // Exchange Rate Banner
+                          _buildExchangeRateBanner(homeCtrl),
+                          const SizedBox(height: 10),
 
-                        // Search Box
-                        Container(
-                          height: 44,
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(14),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.blue.withOpacity(0.06),
-                                blurRadius: 8,
-                                offset: const Offset(0, 2),
+                          // Search Box
+                          Container(
+                            height: 44,
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(14),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.blue.withOpacity(0.06),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                              border: Border.all(
+                                color: const Color(0xFFE2EBF4),
+                                width: 1,
+                              ),
+                            ),
+                            child: TextField(
+                              controller: _searchController,
+                              onChanged: (val) {
+                                setState(() {
+                                  _search = val;
+                                });
+                              },
+                              style: GoogleFonts.cairo(
+                                fontSize: 13,
+                                color: const Color(0xFF1E293B),
+                              ),
+                              decoration: InputDecoration(
+                                hintText: 'ابحث في العروض بالاسم أو الوصف...',
+                                hintStyle: GoogleFonts.cairo(
+                                  color: const Color(0xFF94A3B8),
+                                  fontSize: 12.5,
+                                ),
+                                prefixIcon: const Icon(
+                                  Icons.search_rounded,
+                                  color: Colors.blue,
+                                  size: 21,
+                                ),
+                                suffixIcon: _search.isNotEmpty
+                                    ? GestureDetector(
+                                        onTap: () {
+                                          _searchController.clear();
+                                          setState(() {
+                                            _search = '';
+                                          });
+                                        },
+                                        child: const Icon(
+                                          Icons.cancel_rounded,
+                                          color: Color(0xFF94A3B8),
+                                          size: 18,
+                                        ),
+                                      )
+                                    : null,
+                                border: InputBorder.none,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 9,
+                                ),
+                              ),
+                            ),
+                          ),
+
+                          const SizedBox(height: 10),
+
+                          // Filter Chips
+                          Row(
+                            children: [
+                              _buildFilterChip(
+                                label: 'الكل (${filteredOffers.length})',
+                                type: OfferFilterType.all,
+                              ),
+                              const SizedBox(width: 8),
+                              _buildFilterChip(
+                                label: 'متاح للطلب',
+                                type: OfferFilterType.available,
+                                icon: Icons.check_circle_rounded,
+                              ),
+                              const SizedBox(width: 8),
+                              _buildFilterChip(
+                                label: 'تم البيع',
+                                type: OfferFilterType.sold,
+                                icon: Icons.remove_circle_rounded,
                               ),
                             ],
-                            border: Border.all(
-                              color: const Color(0xFFE2EBF4),
-                              width: 1,
-                            ),
                           ),
-                          child: TextField(
-                            controller: _searchController,
-                            onChanged: (val) {
-                              setState(() {
-                                _search = val;
-                              });
-                            },
-                            style: GoogleFonts.cairo(
-                              fontSize: 13,
-                              color: const Color(0xFF1E293B),
-                            ),
-                            decoration: InputDecoration(
-                              hintText: 'ابحث في العروض بالاسم أو الوصف...',
-                              hintStyle: GoogleFonts.cairo(
-                                color: const Color(0xFF94A3B8),
-                                fontSize: 12.5,
-                              ),
-                              prefixIcon: const Icon(
-                                Icons.search_rounded,
-                                color: Colors.blue,
-                                size: 21,
-                              ),
-                              suffixIcon: _search.isNotEmpty
-                                  ? GestureDetector(
-                                      onTap: () {
-                                        _searchController.clear();
-                                        setState(() {
-                                          _search = '';
-                                        });
-                                      },
-                                      child: const Icon(
-                                        Icons.cancel_rounded,
-                                        color: Color(0xFF94A3B8),
-                                        size: 18,
-                                      ),
-                                    )
-                                  : null,
-                              border: InputBorder.none,
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 9,
-                              ),
-                            ),
-                          ),
-                        ),
-
-                        const SizedBox(height: 10),
-
-                        // Filter Chips
-                        Row(
-                          children: [
-                            _buildFilterChip(
-                              label: 'الكل (${filteredOffers.length})',
-                              type: OfferFilterType.all,
-                            ),
-                            const SizedBox(width: 8),
-                            _buildFilterChip(
-                              label: 'متاح للطلب',
-                              type: OfferFilterType.available,
-                              icon: Icons.check_circle_rounded,
-                            ),
-                            const SizedBox(width: 8),
-                            _buildFilterChip(
-                              label: 'تم البيع',
-                              type: OfferFilterType.sold,
-                              icon: Icons.remove_circle_rounded,
-                            ),
-                          ],
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
-                ),
 
-                // 2. Main Grid Content (Perfectly Snug & Compact - No Blank White Space)
-                if (isLoading)
-                  const SliverFillRemaining(
-                    child: Center(
-                      child: CircularProgressIndicator(
-                        color: Colors.blue,
+                  // 2. Main Grid Content (Perfectly Snug & Compact - No Blank White Space)
+                  if (isLoading)
+                    const SliverFillRemaining(
+                      child: Center(
+                        child: CircularProgressIndicator(color: Colors.blue),
                       ),
-                    ),
-                  )
-                else if (rawOffers.isEmpty)
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: _buildEmptyState(
-                      icon: Icons.local_offer_outlined,
-                      title: 'لا توجد عروض حالياً',
-                      subtitle: 'سيتم إضافة عروض جديدة ومميزة قريباً، تابعنا!',
-                    ),
-                  )
-                else if (filteredOffers.isEmpty)
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: _buildEmptyState(
-                      icon: Icons.search_off_rounded,
-                      title: 'لا توجد نتائج مطابقة',
-                      subtitle: 'جرب البحث بكلمات أخرى أو تغيير الفلتر',
-                      actionText: 'إعادة ضبط البحث',
-                      onAction: () {
-                        _searchController.clear();
-                        setState(() {
-                          _search = '';
-                          _selectedFilter = OfferFilterType.all;
-                        });
-                      },
-                    ),
-                  )
-                else
-                  SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 120),
-                    sliver: SliverGrid(
-                      gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        mainAxisSpacing: 14,
-                        crossAxisSpacing: 12,
-                        mainAxisExtent: 230,
+                    )
+                  else if (rawOffers.isEmpty)
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: _buildEmptyState(
+                        icon: Icons.local_offer_outlined,
+                        title: 'لا توجد عروض حالياً',
+                        subtitle:
+                            'سيتم إضافة عروض جديدة ومميزة قريباً، تابعنا!',
                       ),
-                      delegate: SliverChildBuilderDelegate(
-                        (context, index) {
+                    )
+                  else if (filteredOffers.isEmpty)
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: _buildEmptyState(
+                        icon: Icons.search_off_rounded,
+                        title: 'لا توجد نتائج مطابقة',
+                        subtitle: 'جرب البحث بكلمات أخرى أو تغيير الفلتر',
+                        actionText: 'إعادة ضبط البحث',
+                        onAction: () {
+                          _searchController.clear();
+                          setState(() {
+                            _search = '';
+                            _selectedFilter = OfferFilterType.all;
+                          });
+                        },
+                      ),
+                    )
+                  else
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(14, 12, 14, 120),
+                      sliver: SliverGrid(
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 2,
+                              mainAxisSpacing: 14,
+                              crossAxisSpacing: 12,
+                              mainAxisExtent: 230,
+                            ),
+                        delegate: SliverChildBuilderDelegate((context, index) {
                           final offer = filteredOffers[index];
                           return _GeniusVibrantOfferCard(
                             offer: offer,
                             usdSypRate: homeCtrl.usdSypRate,
                           );
-                        },
-                        childCount: filteredOffers.length,
+                        }, childCount: filteredOffers.length),
                       ),
                     ),
-                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildGallerySignageBanner(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.0, end: 1.0),
+      duration: const Duration(milliseconds: 420),
+      curve: Curves.easeOutCubic,
+      builder: (context, value, child) {
+        return Opacity(
+          opacity: value,
+          child: Transform.scale(scale: 0.97 + 0.03 * value, child: child),
+        );
+      },
+      child: GestureDetector(
+        onTap: () => Get.to(() => const GalleryInfoView()),
+        child: Hero(
+          tag: 'gallery_signage_hero',
+          child: Container(
+            width: double.infinity,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF0F172A).withValues(alpha: 0.08),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
               ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: Image.asset(
+                ImgAsset.gallerySignage,
+                width: double.infinity,
+                fit: BoxFit.fitWidth,
+              ),
             ),
           ),
         ),
-      );
-    },
-  );
+      ),
+    );
   }
 
   Widget _buildExchangeRateBanner(HomeController homeCtrl) {
     final rate = homeCtrl.usdSypRate;
-    final formattedRate =
-        rate != null ? ExchangeRateService.formatRateValue(rate) : null;
+    final formattedRate = rate != null
+        ? ExchangeRateService.formatRateValue(rate)
+        : null;
 
     return Container(
       width: double.infinity,
@@ -588,11 +632,7 @@ class _AllOffersViewState extends State<AllOffersView> {
                 color: Colors.blue.withOpacity(0.08),
                 shape: BoxShape.circle,
               ),
-              child: Icon(
-                icon,
-                size: 54,
-                color: Colors.blue,
-              ),
+              child: Icon(icon, size: 54, color: Colors.blue),
             ),
             const SizedBox(height: 18),
             Text(
@@ -654,26 +694,22 @@ class _GeniusVibrantOfferCard extends StatelessWidget {
   final Offer offer;
   final double? usdSypRate;
 
-  const _GeniusVibrantOfferCard({
-    required this.offer,
-    this.usdSypRate,
-  });
+  const _GeniusVibrantOfferCard({required this.offer, this.usdSypRate});
 
   @override
   Widget build(BuildContext context) {
-    final usdPriceText = ExchangeRateService.formatUsdPrice(offer.newPrice);
-    final sypPriceText =
-        ExchangeRateService.formatSypFromUsd(offer.newPrice, usdSypRate);
+    final primaryImageUrl = offer.primaryImageUrl;
+    final usdPriceText = offer.hasNewPrice
+        ? ExchangeRateService.formatUsdPrice(offer.newPrice)
+        : '';
+    final sypPriceText = offer.hasNewPrice
+        ? ExchangeRateService.formatSypFromUsd(offer.newPrice, usdSypRate)
+        : null;
     return Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: () {
-          Get.to(
-            () => OfferDetailView(
-              offer: offer,
-              offerId: offer.id,
-            ),
-          );
+          Get.to(() => OfferDetailView(offer: offer, offerId: offer.id));
         },
         borderRadius: BorderRadius.circular(16),
         child: Container(
@@ -688,10 +724,7 @@ class _GeniusVibrantOfferCard extends StatelessWidget {
                 offset: const Offset(0, 4),
               ),
             ],
-            border: Border.all(
-              color: const Color(0xFFE8EEF5),
-              width: 1,
-            ),
+            border: Border.all(color: const Color(0xFFE8EEF5), width: 1),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -707,9 +740,9 @@ class _GeniusVibrantOfferCard extends StatelessWidget {
                       width: double.infinity,
                       height: 114,
                       color: const Color(0xFFF1F5F9),
-                      child: offer.images.isNotEmpty
+                      child: primaryImageUrl.isNotEmpty
                           ? CachedNetworkImage(
-                              imageUrl: offer.images.first.imageUrl,
+                              imageUrl: primaryImageUrl,
                               fit: BoxFit.contain,
                               placeholder: (_, __) => Container(
                                 color: const Color(0xFFE2E8F0),
@@ -743,24 +776,25 @@ class _GeniusVibrantOfferCard extends StatelessWidget {
                   ),
 
                   // Gradient overlay on image bottom
-                  Positioned(
-                    bottom: 0,
-                    left: 0,
-                    right: 0,
-                    height: 36,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.bottomCenter,
-                          end: Alignment.topCenter,
-                          colors: [
-                            Colors.black.withOpacity(0.45),
-                            Colors.transparent,
-                          ],
+                  if (usdPriceText.isNotEmpty)
+                    Positioned(
+                      bottom: 0,
+                      left: 0,
+                      right: 0,
+                      height: 36,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.bottomCenter,
+                            end: Alignment.topCenter,
+                            colors: [
+                              Colors.black.withOpacity(0.45),
+                              Colors.transparent,
+                            ],
+                          ),
                         ),
                       ),
                     ),
-                  ),
 
                   // Floating Status Badge (isSold -> تم البيع, isOffer -> عرض, isUsed -> مستعمل)
                   if (offer.isSold || offer.isOffer || offer.isUsed)
@@ -780,8 +814,8 @@ class _GeniusVibrantOfferCard extends StatelessWidget {
                               color: offer.isSold
                                   ? const Color(0xFFDC2626).withOpacity(0.9)
                                   : offer.isOffer
-                                      ? const Color(0xFFEA580C).withOpacity(0.9)
-                                      : const Color(0xFF0284C7).withOpacity(0.9),
+                                  ? const Color(0xFFEA580C).withOpacity(0.9)
+                                  : const Color(0xFF0284C7).withOpacity(0.9),
                               borderRadius: BorderRadius.circular(6),
                               boxShadow: [
                                 BoxShadow(
@@ -797,8 +831,8 @@ class _GeniusVibrantOfferCard extends StatelessWidget {
                                   offer.isSold
                                       ? Icons.cancel_rounded
                                       : offer.isOffer
-                                          ? Icons.local_fire_department_rounded
-                                          : Icons.recycling_rounded,
+                                      ? Icons.local_fire_department_rounded
+                                      : Icons.recycling_rounded,
                                   color: Colors.white,
                                   size: 10,
                                 ),
@@ -807,8 +841,8 @@ class _GeniusVibrantOfferCard extends StatelessWidget {
                                   offer.isSold
                                       ? 'تم البيع'
                                       : offer.isOffer
-                                          ? 'عرض'
-                                          : 'مستعمل',
+                                      ? 'عرض'
+                                      : 'مستعمل',
                                   style: GoogleFonts.cairo(
                                     color: Colors.white,
                                     fontWeight: FontWeight.w700,
@@ -823,64 +857,63 @@ class _GeniusVibrantOfferCard extends StatelessWidget {
                     ),
 
                   // Floating Sapphire Glass USD Price Pill on Image Bottom-Left
-                  Positioned(
-                    bottom: 7,
-                    left: 7,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
-                      child: BackdropFilter(
-                        filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 9,
-                            vertical: 3.5,
-                          ),
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: [
-                                Color(0xFF0284C7),
-                                Color(0xFF1D4ED8),
-                              ],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
+                  if (usdPriceText.isNotEmpty)
+                    Positioned(
+                      bottom: 7,
+                      left: 7,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: BackdropFilter(
+                          filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 3.5,
                             ),
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(
-                              color: Colors.white.withOpacity(0.45),
-                              width: 1,
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color:
-                                    const Color(0xFF1D4ED8).withOpacity(0.38),
-                                blurRadius: 8,
-                                offset: const Offset(0, 2),
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                colors: [Color(0xFF0284C7), Color(0xFF1D4ED8)],
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
                               ),
-                            ],
-                          ),
-                          child: Directionality(
-                            textDirection: TextDirection.ltr,
-                            child: Text(
-                              usdPriceText,
-                              style: GoogleFonts.cairo(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w900,
-                                fontSize: 12,
-                                height: 1.2,
-                                shadows: [
-                                  Shadow(
-                                    color: Colors.black.withOpacity(0.28),
-                                    blurRadius: 3,
-                                    offset: const Offset(0, 1),
-                                  ),
-                                ],
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: Colors.white.withOpacity(0.45),
+                                width: 1,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: const Color(
+                                    0xFF1D4ED8,
+                                  ).withOpacity(0.38),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: Directionality(
+                              textDirection: TextDirection.ltr,
+                              child: Text(
+                                usdPriceText,
+                                style: GoogleFonts.cairo(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 12,
+                                  height: 1.2,
+                                  shadows: [
+                                    Shadow(
+                                      color: Colors.black.withOpacity(0.28),
+                                      blurRadius: 3,
+                                      offset: const Offset(0, 1),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
                         ),
                       ),
                     ),
-                  ),
                 ],
               ),
 
@@ -896,57 +929,62 @@ class _GeniusVibrantOfferCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           // Title with Icon
-                          Row(
-                            children: [
-                              const Icon(
-                                Icons.sell_rounded,
-                                size: 13.5,
-                                color: Colors.blue,
-                              ),
-                              const SizedBox(width: 4),
-                              Expanded(
-                                child: Text(
-                                  offer.name,
-                                  style: GoogleFonts.cairo(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 12.5,
-                                    color: const Color(0xFF0F172A),
-                                    height: 1.2,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
+                          if (offer.hasName)
+                            Row(
+                              children: [
+                                const Icon(
+                                  Icons.sell_rounded,
+                                  size: 13.5,
+                                  color: Colors.blue,
                                 ),
-                              ),
-                            ],
-                          ),
-
-                          const SizedBox(height: 2),
-
-                          // Description with Icon
-                          Row(
-                            children: [
-                              Icon(
-                                Icons.notes_rounded,
-                                size: 12.5,
-                                color: Colors.grey.shade500,
-                              ),
-                              const SizedBox(width: 4),
-                              Expanded(
-                                child: Text(
-                                  offer.description.replaceAll('\n', ' ').trim(),
-                                  style: GoogleFonts.cairo(
-                                    color: const Color(0xFF64748B),
-                                    fontSize: 10.5,
-                                    height: 1.2,
+                                const SizedBox(width: 4),
+                                Expanded(
+                                  child: Text(
+                                    offer.name,
+                                    style: GoogleFonts.cairo(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 12.5,
+                                      color: const Color(0xFF0F172A),
+                                      height: 1.2,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                   ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
                                 ),
-                              ),
-                            ],
-                          ),
+                              ],
+                            ),
 
-                          if (sypPriceText != null) ...[
+                          if (offer.hasDescription) ...[
+                            if (offer.hasName) const SizedBox(height: 2),
+
+                            // Description with Icon
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.notes_rounded,
+                                  size: 12.5,
+                                  color: Colors.grey.shade500,
+                                ),
+                                const SizedBox(width: 4),
+                                Expanded(
+                                  child: Text(
+                                    offer.description
+                                        .replaceAll('\n', ' ')
+                                        .trim(),
+                                    style: GoogleFonts.cairo(
+                                      color: const Color(0xFF64748B),
+                                      fontSize: 10.5,
+                                      height: 1.2,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+
+                          if (sypPriceText != null && sypPriceText.isNotEmpty) ...[
                             const SizedBox(height: 5),
                             Container(
                               width: double.infinity,
@@ -993,118 +1031,118 @@ class _GeniusVibrantOfferCard extends StatelessWidget {
                       ),
 
                       // 3. Action Buttons (Call & WhatsApp)
-                      Row(
-                        children: [
-                          // Call Button
-                          Expanded(
-                            child: Material(
-                              color: Colors.transparent,
-                              child: InkWell(
-                                onTap: () async {
-                                  if (offer.phone.isNotEmpty) {
-                                    await dialPhoneNumber(offer.phone);
-                                  }
-                                },
-                                borderRadius: BorderRadius.circular(8),
-                                child: Container(
-                                  height: 29,
-                                  decoration: BoxDecoration(
-                                    gradient: const LinearGradient(
-                                      colors: [
-                                        Colors.blue,
-                                        Color(0xFF1976D2),
-                                      ],
-                                      begin: Alignment.topCenter,
-                                      end: Alignment.bottomCenter,
-                                    ),
+                      if (offer.hasPhone || offer.hasWhatsapp)
+                        Row(
+                          children: [
+                            // Call Button
+                            if (offer.hasPhone)
+                              Expanded(
+                                child: Material(
+                                  color: Colors.transparent,
+                                  child: InkWell(
+                                    onTap: () async {
+                                      await dialPhoneNumber(offer.phone);
+                                    },
                                     borderRadius: BorderRadius.circular(8),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: Colors.blue.withOpacity(0.35),
-                                        blurRadius: 4,
-                                        offset: const Offset(0, 1.5),
-                                      ),
-                                    ],
-                                  ),
-                                  child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      const Icon(
-                                        Icons.phone_rounded,
-                                        size: 13,
-                                        color: Colors.white,
-                                      ),
-                                      const SizedBox(width: 3.5),
-                                      Text(
-                                        'اتصال',
-                                        style: GoogleFonts.cairo(
-                                          color: Colors.white,
-                                          fontWeight: FontWeight.w700,
-                                          fontSize: 10.5,
+                                    child: Container(
+                                      height: 29,
+                                      decoration: BoxDecoration(
+                                        gradient: const LinearGradient(
+                                          colors: [Colors.blue, Color(0xFF1976D2)],
+                                          begin: Alignment.topCenter,
+                                          end: Alignment.bottomCenter,
                                         ),
+                                        borderRadius: BorderRadius.circular(8),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: Colors.blue.withOpacity(0.35),
+                                            blurRadius: 4,
+                                            offset: const Offset(0, 1.5),
+                                          ),
+                                        ],
                                       ),
-                                    ],
+                                      child: Row(
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: [
+                                          const Icon(
+                                            Icons.phone_rounded,
+                                            size: 13,
+                                            color: Colors.white,
+                                          ),
+                                          const SizedBox(width: 3.5),
+                                          Text(
+                                            'اتصال',
+                                            style: GoogleFonts.cairo(
+                                              color: Colors.white,
+                                              fontWeight: FontWeight.w700,
+                                              fontSize: 10.5,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                          ),
 
-                          const SizedBox(width: 6),
+                            if (offer.hasPhone && offer.hasWhatsapp)
+                              const SizedBox(width: 6),
 
-                          // WhatsApp Button
-                          Expanded(
-                            child: Material(
-                              color: Colors.transparent,
-                              child: InkWell(
-                                onTap: () => _openWhatsApp(offer.whatsapp),
-                                borderRadius: BorderRadius.circular(8),
-                                child: Container(
-                                  height: 29,
-                                  decoration: BoxDecoration(
-                                    gradient: const LinearGradient(
-                                      colors: [
-                                        Color(0xFF16A34A),
-                                        Color(0xFF15803D),
-                                      ],
-                                      begin: Alignment.topCenter,
-                                      end: Alignment.bottomCenter,
-                                    ),
+                            // WhatsApp Button
+                            if (offer.hasWhatsapp)
+                              Expanded(
+                                child: Material(
+                                  color: Colors.transparent,
+                                  child: InkWell(
+                                    onTap: () => _openWhatsApp(offer.whatsapp),
                                     borderRadius: BorderRadius.circular(8),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: const Color(0xFF16A34A)
-                                            .withOpacity(0.3),
-                                        blurRadius: 4,
-                                        offset: const Offset(0, 1.5),
-                                      ),
-                                    ],
-                                  ),
-                                  child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      const FaIcon(
-                                        FontAwesomeIcons.whatsapp,
-                                        size: 13,
-                                        color: Colors.white,
-                                      ),
-                                      const SizedBox(width: 3.5),
-                                      Text(
-                                        'واتساب',
-                                        style: GoogleFonts.cairo(
-                                          color: Colors.white,
-                                          fontWeight: FontWeight.w700,
-                                          fontSize: 10.5,
+                                    child: Container(
+                                      height: 29,
+                                      decoration: BoxDecoration(
+                                        gradient: const LinearGradient(
+                                          colors: [
+                                            Color(0xFF16A34A),
+                                            Color(0xFF15803D),
+                                          ],
+                                          begin: Alignment.topCenter,
+                                          end: Alignment.bottomCenter,
                                         ),
+                                        borderRadius: BorderRadius.circular(8),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: const Color(
+                                              0xFF16A34A,
+                                            ).withOpacity(0.3),
+                                            blurRadius: 4,
+                                            offset: const Offset(0, 1.5),
+                                          ),
+                                        ],
                                       ),
-                                    ],
+                                      child: Row(
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: [
+                                          const FaIcon(
+                                            FontAwesomeIcons.whatsapp,
+                                            size: 13,
+                                            color: Colors.white,
+                                          ),
+                                          const SizedBox(width: 3.5),
+                                          Text(
+                                            'واتساب',
+                                            style: GoogleFonts.cairo(
+                                              color: Colors.white,
+                                              fontWeight: FontWeight.w700,
+                                              fontSize: 10.5,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                          ),
-                        ],
-                      ),
+                          ],
+                        ),
                     ],
                   ),
                 ),
@@ -1145,4 +1183,4 @@ class _GeniusVibrantOfferCard extends StatelessWidget {
       debugPrint('Error launching WhatsApp: $e');
     }
   }
-} 
+}
